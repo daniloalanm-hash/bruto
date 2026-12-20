@@ -78,6 +78,36 @@ const state = {
   polling: 0,
 };
 
+// A gravação da voz fica guardada no navegador (IndexedDB) até ser enviada: um F5 ou a aba fechada
+// não perde mais a narração gravada.
+const vozGuardada = {
+  _db() {
+    return new Promise((res, rej) => {
+      const r = indexedDB.open('bruto-narrado', 1);
+      r.onupgradeneeded = () => r.result.createObjectStore('voz');
+      r.onsuccess = () => res(r.result);
+      r.onerror = () => rej(r.error);
+    });
+  },
+  async _op(modo, fn) {
+    try {
+      const db = await this._db();
+      return await new Promise((res, rej) => {
+        const t = db.transaction('voz', modo);
+        const req = fn(t.objectStore('voz'));
+        t.oncomplete = () => res(req?.result);
+        t.onerror = () => rej(t.error);
+      });
+    } catch { return null; /* navegador sem IndexedDB: segue sem guardar */ }
+  },
+  salvar(blob, nome) { return this._op('readwrite', (st) => st.put({ blob, nome, quando: Date.now(), titulo: state.roteiro?.titulo || '' }, 'atual')); },
+  ler() { return this._op('readonly', (st) => st.get('atual')); },
+  apagar() { return this._op('readwrite', (st) => st.delete('atual')); },
+};
+window.addEventListener('beforeunload', (e) => {
+  if (grav.rec?.state === 'recording') { e.preventDefault(); e.returnValue = ''; }
+});
+
 function salvarRascunho() {
   ls.set(K.rasc, JSON.stringify({ passo: state.passo, materia: state.materia, roteiro: state.roteiro, tag: state.tag }));
 }
@@ -1378,12 +1408,23 @@ async function iniciarGravacao() {
   const tipo = ['audio/webm;codecs=opus', 'audio/ogg;codecs=opus', 'audio/mp4'].find((t) => MediaRecorder.isTypeSupported(t)) || '';
   grav.rec = new MediaRecorder(grav.stream, tipo ? { mimeType: tipo, audioBitsPerSecond: 96000 } : {});
   grav.chunks = [];
-  grav.rec.ondataavailable = (e) => e.data.size && grav.chunks.push(e.data);
+  let guardouEm = Date.now();
+  grav.rec.ondataavailable = (e) => {
+    if (!e.data.size) return;
+    grav.chunks.push(e.data);
+    // a cada 30 s guarda o que já foi gravado: se a aba fechar no meio, a gravação parcial volta
+    if (Date.now() - guardouEm > 30000) {
+      guardouEm = Date.now();
+      const mt = grav.rec.mimeType || 'audio/webm';
+      vozGuardada.salvar(new Blob(grav.chunks, { type: mt }), `voz.${mt.includes('mp4') ? 'm4a' : mt.includes('ogg') ? 'ogg' : 'webm'}`);
+    }
+  };
   grav.rec.onstop = () => {
     const mime = grav.rec.mimeType || 'audio/webm';
     const ext = mime.includes('mp4') ? 'm4a' : mime.includes('ogg') ? 'ogg' : 'webm';
     state.voz.blob = new Blob(grav.chunks, { type: mime });
     state.voz.nome = `voz.${ext}`;
+    vozGuardada.salvar(state.voz.blob, state.voz.nome);
     const a = $('#ouvirGrav');
     a.src = URL.createObjectURL(state.voz.blob); a.hidden = false;
     $('#statusGrav').textContent = 'Gravação pronta. Ouça antes de gerar, ou grave de novo.';
@@ -1426,6 +1467,7 @@ function usarArquivo(f) {
   state.voz.blob = f;
   const ext = (f.name.split('.').pop() || 'm4a').toLowerCase().replace(/[^a-z0-9]/g, '');
   state.voz.nome = `voz.${ext || 'm4a'}`;
+  vozGuardada.salvar(f, state.voz.nome);
   const a = $('#ouvirArq');
   a.src = URL.createObjectURL(f); a.hidden = false;
   $('#soltarAudio span').textContent = `${f.name} · ${(f.size / 1e6).toFixed(1)} MB`;
@@ -1592,7 +1634,7 @@ $('#btnGerar').addEventListener('click', async () => {
   const item = await enviarParaFila(job, state.voz.modo === 'ia' ? null : { blob: state.voz.blob });
   btn.classList.remove('busy');
   st.textContent = '';
-  if (item.tag && item.estado !== 'erro') abrirVideo(item.tag);
+  if (item.tag && item.estado !== 'erro') { vozGuardada.apagar(); abrirVideo(item.tag); }
   else st.textContent = `Erro: ${item.etapa}`;
 });
 
@@ -1608,6 +1650,7 @@ $('#btnGerarProximo').addEventListener('click', async () => {
   enviarParaFila(job, voz);
   toast(`"${job.titulo}" foi para a fila. Pode gravar o próximo.`);
   state.voz.blob = null; state.voz.nome = '';
+  vozGuardada.apagar();
   $('#ouvirGrav').hidden = true; $('#ouvirGrav').removeAttribute('src');
   $('#ouvirArq').hidden = true; $('#ouvirArq').removeAttribute('src');
   $('#soltarAudio span').textContent = 'Clique ou arraste o áudio (m4a, mp3, wav…)';
@@ -2661,6 +2704,7 @@ $('#btnNovo').addEventListener('click', () => {
   state.polling++;
   Object.assign(state, { materia: null, roteiro: { titulo: '', jogos: [], cenas: [] }, tag: '', projeto: null, sujo: false });
   state.voz = { modo: 'gravar', blob: null, nome: '' };
+  vozGuardada.apagar();
   $('#urlMateria').value = ''; $('#textoMateria').value = ''; $('#previaMateria').hidden = true;
   $('#ouvirGrav').hidden = true; $('#ouvirArq').hidden = true; $('#tempoGrav').textContent = '0:00';
   atualizaBotaoRoteiro();
@@ -2730,7 +2774,16 @@ async function abrirRoteiroPronto(id) {
   const pronto = new URLSearchParams(location.search).get('roteiro');
   if (pronto) { abrirRoteiroPronto(pronto); return; }
   if (r?.passo === 'video' && r.tag) { abrirVideo(r.tag); return; }
-  // a gravação não sobrevive a um recarregamento: volta no máximo para a voz
+  // a gravação ainda não enviada volta do navegador (IndexedDB); sem ela, volta no máximo para a voz
   const passo = r?.passo === 'video' ? 'voz' : (r?.passo || 'pauta');
   irPara(passo === 'roteiro' || passo === 'voz' ? (state.roteiro.cenas.length ? passo : 'pauta') : 'pauta');
+  vozGuardada.ler().then((g) => {
+    if (!g?.blob || state.voz.blob || !state.roteiro.cenas.length) return;
+    state.voz = { modo: 'gravar', blob: g.blob, nome: g.nome || 'voz.webm' };
+    const a = $('#ouvirGrav');
+    a.src = URL.createObjectURL(g.blob); a.hidden = false;
+    $('#statusGrav').textContent = 'Gravação anterior recuperada. Ouça e siga para gerar, ou grave de novo.';
+    if (state.passo !== 'video') irPara('voz');
+    toast('Sua gravação anterior foi recuperada.');
+  });
 })();
