@@ -242,6 +242,9 @@ def trava():
         return False
 
 
+MIN_HD = 3  # vídeos HD por carro para a biblioteca contar como completa
+
+
 def main():
     if "--configurar" in sys.argv:  # só guarda e confere a senha (usado pelo instalador)
         n = len(api_bib(senha_app()).get("itens", []))
@@ -257,7 +260,14 @@ def main():
     senha = senha_app()
     itens = api_bib(senha).get("itens", [])
     ja = {(norm(x.get("jogo")), x.get("original")) for x in itens}
-    com_hd = {norm(x.get("jogo")) for x in itens if str(x.get("original", "")).endswith(".mp4") and "_c" in str(x.get("original"))}
+    hd = [x for x in itens if str(x.get("original", "")).endswith(".mp4") and "_c" in str(x.get("original"))]
+    n_hd = {}
+    for x in hd:
+        n_hd[norm(x.get("jogo"))] = n_hd.get(norm(x.get("jogo")), 0) + 1
+        # vídeo que já está na biblioteca não é baixado de novo (id do Dailymotion no fim do nome)
+        vid = os.path.splitext(str(x.get("original")))[0].rsplit("_", 1)[-1]
+        assets.TENTADOS_DM.setdefault(assets.slug(x.get("jogo") or ""), set()).add(vid)
+    com_hd = {j for j, n in n_hd.items() if n >= MIN_HD}  # com só 1-2 vídeos o capítulo repete trecho: busca mais
     carros = carros_do_pedido(sys.argv[1:], assets)
     arq_tent = os.path.join(AQUI, ".sem_hd.json")
     try:
@@ -292,7 +302,7 @@ def main():
         arquivos = sorted(glob.glob(os.path.join(pasta, "*.mp4")))
         n_env = enviar(senha, nome, arquivos, ja) if arquivos else 0
         resumo.append((nome, len(arquivos), total, n_env))
-        if not arquivos:
+        if not n_env:  # nada novo: não tenta de novo nas próximas 24 h
             import time as _t
             sem_hd[nome] = _t.time()
             with open(arq_tent, "w", encoding="utf-8") as f:

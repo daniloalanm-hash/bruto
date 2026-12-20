@@ -123,6 +123,9 @@ navegador dele — para testar roteiro gerado pela ferramenta, ele cola o texto 
 - A faixa `geracao` da ficha usa os anos mundiais da geração (revelação → troca), não só os anos de Brasil.
   Se a reestilização mudou a cara do carro, a faixa vai da revelação da fase certa até a véspera da seguinte
   (Fusion 2013 → 2012–2016; S60 2015 → 2013–2018).
+- Nome alternativo no título (assets.MODELO_EQUIV): "BMW 118i" aceita "1 Series/116i/120i", "CLA 200" aceita "CLA",
+  "308 CC" aceita "308 Cabriolet" (sem coupe/AMG/shooting brake). O atalho do Mac busca de novo carro com menos de
+  3 vídeos HD e não baixa de novo vídeo que já está na biblioteca.
 - Vista "teto" (teto solar/panorâmico, conversível com capota abrindo): fala com teto/panorâmico/conversível/capota.
 - Cada trecho passa pelo CLIP: o que não é o carro (gente, mão no volante, desenho do designer, paisagem,
   cena de filme, legenda) sai do banco; o resto ganha a vista (interior, painel, rodas…) que a fala pede.

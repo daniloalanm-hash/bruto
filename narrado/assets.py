@@ -444,7 +444,13 @@ def carro_no_titulo(nome, titulo):
     pedido, achado = toks(nome), toks(titulo)
     modelo = [w for w in pedido if w not in MARCAS_CARRO] or pedido
     if not all(w in achado for w in modelo):
-        return False
+        # mesmo carro com outro nome no título ("BMW 118i" = "BMW 1 Series 2012"; "CLA 200" = "CLA 2014")
+        alts = MODELO_EQUIV.get(tuple(modelo), [])
+        alt = next((a for a in alts if all(w in achado for w in a)), None)
+        if not alt:
+            return False
+        if any(w in achado and w not in alt for w in CARROCERIA_OUTRA):
+            return False  # "1 Series M Coupe", "CLA Shooting Brake": outra carroceria
     marcas = [w for w in pedido if w in MARCAS_CARRO]
     if marcas and not any(m in achado for m in marcas + (["vw"] if "volkswagen" in marcas else [])):
         return False  # sempre exige a marca: "Territory" sozinho trouxe trailer de filme e queimada na Austrália
@@ -452,6 +458,15 @@ def carro_no_titulo(nome, titulo):
     if "cross" in achado and "cross" not in pedido:
         return False
     return True
+
+
+# nomes alternativos do mesmo carro nos títulos dos vídeos (modelo sem a marca -> listas de palavras aceitas)
+MODELO_EQUIV = {
+    ("118i",): [["1", "series"], ["serie", "1"], ["1er"], ["116i"], ["120i"], ["f20"]],
+    ("cla", "200"): [["cla"]],
+    ("308", "cc"): [["308", "cabriolet"], ["308", "cabrio"]],
+}
+CARROCERIA_OUTRA = ("coupe", "convertible", "cabrio", "cabriolet", "shooting", "brake", "m135i", "m140i", "45", "amg")
 
 
 ANOS_CARRO = {}  # modelo -> (ano mínimo, ano máximo) da geração citada no roteiro (vem da ficha do capítulo)
