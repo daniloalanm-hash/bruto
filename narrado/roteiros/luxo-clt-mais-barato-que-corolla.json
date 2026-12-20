@@ -51,7 +51,7 @@
     "capitulo": "Mitsubishi Lancer GT: o sedã com cara de esportivo",
     "ficha": {
      "carro": "Mitsubishi Lancer GT",
-     "geracao": "2008-2017",
+     "geracao": "2011-2014",
      "ano": "2011 e 2012",
      "motor": "2.0 16V gasolina, CVT",
      "potencia": "160 cv",
@@ -124,7 +124,7 @@
     "capitulo": "Kia Sportage: o SUV que mudou a Kia",
     "ficha": {
      "carro": "Kia Sportage EX",
-     "geracao": "2010-2016",
+     "geracao": "2011-2015",
      "ano": "2011",
      "motor": "2.0 16V, automático 6 marchas",
      "potencia": "166 cv",
@@ -178,7 +178,7 @@
     "capitulo": "Volvo S60 T5: o rival dos alemães",
     "ficha": {
      "carro": "Volvo S60 T5 R-Design",
-     "geracao": "2010-2018",
+     "geracao": "2014-2018",
      "ano": "2015",
      "motor": "2.0 turbo Drive-E, automático 8 marchas",
      "potencia": "245 cv",
@@ -246,7 +246,7 @@
     "capitulo": "BMW 118i: o primeiro premium",
     "ficha": {
      "carro": "BMW 118i",
-     "geracao": "2011-2019",
+     "geracao": "2011-2014",
      "ano": "2012",
      "motor": "1.6 turbo, automático 8 marchas",
      "potencia": "170 cv",
@@ -299,7 +299,7 @@
     "capitulo": "Volvo V60: a perua que o Brasil esqueceu",
     "ficha": {
      "carro": "Volvo V60 T5 R-Design",
-     "geracao": "2010-2018",
+     "geracao": "2011-2013",
      "ano": "2013",
      "motor": "2.0 turbo, dupla embreagem 6 marchas",
      "potencia": "240 cv",
@@ -352,7 +352,7 @@
     "capitulo": "Citroën DS5: o carro que parece um avião",
     "ficha": {
      "carro": "Citroën DS5",
-     "geracao": "2012-2018",
+     "geracao": "2012-2015",
      "ano": "2013",
      "motor": "1.6 THP turbo, automático 6 marchas",
      "potencia": "165 cv",
@@ -415,7 +415,7 @@
     "capitulo": "Ford Fusion Titanium AWD: o sedã que virou desejo",
     "ficha": {
      "carro": "Ford Fusion Titanium AWD",
-     "geracao": "2013-2020",
+     "geracao": "2013-2016",
      "ano": "2013",
      "motor": "2.0 EcoBoost turbo, automático 6 marchas",
      "potencia": "240 cv",
@@ -478,7 +478,7 @@
     "capitulo": "Peugeot 308 CC: o conversível mais acessível",
     "ficha": {
      "carro": "Peugeot 308 CC",
-     "geracao": "2009-2015",
+     "geracao": "2011-2015",
      "ano": "2013",
      "motor": "1.6 THP turbo, automático 6 marchas",
      "potencia": "165 cv",
@@ -536,7 +536,7 @@
     "capitulo": "Mercedes-Benz CLA 200: o cupê de quatro portas",
     "ficha": {
      "carro": "Mercedes-Benz CLA 200",
-     "geracao": "2013-2019",
+     "geracao": "2013-2016",
      "ano": "2014",
      "motor": "1.6 turbo, dupla embreagem 7 marchas",
      "potencia": "156 cv",
