@@ -1,0 +1,484 @@
+{
+ "id": "luxo-mais-barato-que-corolla",
+ "criado": "2026-12-20",
+ "materia": null,
+ "roteiro": {
+  "titulo": "7 CARROS DE LUXO mais BARATOS que um COROLLA usado (FIPE atualizada)",
+  "titulo_tela": "LUXO MAIS BARATO QUE COROLLA",
+  "formato": "horizontal",
+  "nicho": "carros",
+  "jogos": [
+   "Hyundai Azera",
+   "Volvo S60",
+   "BMW 120i",
+   "Ford Fusion",
+   "Audi A5 Sportback",
+   "BMW 320i",
+   "Mercedes-Benz C 200",
+   "BMW 528i"
+  ],
+  "cenas": [
+   {
+    "texto": "Um Corolla 2020 usado custa quase 114 mil reais na Tabela FIPE.",
+    "assunto": "Toyota Corolla",
+    "destaques": [],
+    "capitulo": "Introdução",
+    "numero": {
+     "valor": "R$ 113.958",
+     "rotulo": "Corolla XEi 2020 na FIPE"
+    }
+   },
+   {
+    "texto": "Agora imagina, com menos que isso, sair dirigindo um Mercedes. Ou um Volvo de 245 cavalos. Ou um Audi com tração integral.",
+    "assunto": "Mercedes-Benz C 200",
+    "destaques": []
+   },
+   {
+    "texto": "Não é pegadinha. Hoje eu separei sete carros de luxo que custavam entre 126 e 223 mil reais zero quilômetro e que hoje, na tabela, valem menos que um Corolla usado.",
+    "assunto": "Volvo S60",
+    "destaques": []
+   },
+   {
+    "texto": "E por que isso acontece? Carro premium perde valor rápido justamente porque muita gente tem medo da manutenção. Quem compra zero paga essa conta. Quem compra usado, com cuidado, aproveita.",
+    "assunto": "BMW 320i",
+    "destaques": []
+   },
+   {
+    "texto": "Tem sedã coreano com motor V6, tem alemão com tração traseira e tem um que é praticamente um cupê de quatro portas.",
+    "assunto": "Audi A5 Sportback",
+    "destaques": []
+   },
+   {
+    "texto": "E no final eu guardei um bônus: um sedã executivo, daqueles de diretor de empresa, pelo preço desse mesmo Corolla.",
+    "assunto": "BMW 528i",
+    "destaques": []
+   },
+   {
+    "texto": "Mas fica até o fim, porque eu também vou te dizer o que conferir antes de comprar cada um. Carro de luxo barato pode ser um ótimo negócio ou uma bela dor de cabeça.",
+    "assunto": "Ford Fusion",
+    "destaques": []
+   },
+   {
+    "texto": "Começa pelo carro que mais entrega por real gasto nessa lista.",
+    "assunto": "Hyundai Azera",
+    "destaques": [],
+    "capitulo": "Hyundai Azera: o V6 que ninguém olha",
+    "ficha": {
+     "carro": "Hyundai Azera 3.0 V6",
+     "geracao": "2011-2017",
+     "ano": "2014 e 2015",
+     "motor": "3.0 V6 gasolina, automático 6 marchas",
+     "potencia": "250 cv",
+     "consumo": "8,2 km/l cidade",
+     "preco": "FIPE out/2026: R$ 75.705"
+    }
+   },
+   {
+    "texto": "O Hyundai Azera era o carro mais caro da marca no Brasil. Em 2015, a versão reestilizada saía por quase 149 mil reais.",
+    "assunto": "Hyundai Azera",
+    "destaques": []
+   },
+   {
+    "texto": "Embaixo do capô, um 3.0 V6 de 250 cavalos, com câmbio automático de seis marchas. Faz de 0 a 100 em 8,7 segundos e chega a 235 por hora.",
+    "assunto": "Hyundai Azera",
+    "destaques": []
+   },
+   {
+    "texto": "E a carroceria é bem resolvida: o coeficiente aerodinâmico é de 0,28, número de carro bem desenhado. Por dentro, é sedã grande de verdade, com espaço de sobra para cinco adultos.",
+    "assunto": "Hyundai Azera",
+    "destaques": []
+   },
+   {
+    "texto": "Na linha reestilizada, o cuidado com segurança chamava atenção: eram nove airbags, incluindo de joelho para o motorista e laterais para quem vai atrás.",
+    "assunto": "Hyundai Azera",
+    "destaques": []
+   },
+   {
+    "texto": "Hoje, um Azera 2014 vale cerca de 75 mil e 700 reais na FIPE. O 2015, já reestilizado, fica perto de 79 mil e 400. É menos que muito hatch compacto zero.",
+    "assunto": "Hyundai Azera",
+    "destaques": []
+   },
+   {
+    "texto": "O preço disso aparece na bomba: na cidade, a ficha técnica fala em 8,2 quilômetros por litro. E motor V6 pede mecânico que conheça o carro. Mas é um conjunto aspirado, sem turbo, sem câmbio de dupla embreagem. Simples de entender.",
+    "assunto": "Hyundai Azera",
+    "destaques": []
+   },
+   {
+    "texto": "O segundo carro é para quem quer desempenho de verdade, mas sem chamar tanta atenção.",
+    "assunto": "Volvo S60",
+    "destaques": [],
+    "capitulo": "Volvo S60 T5: o esportivo discreto",
+    "ficha": {
+     "carro": "Volvo S60 T5 R-Design",
+     "geracao": "2010-2018",
+     "ano": "2015",
+     "motor": "2.0 turbo Drive-E, automático 8 marchas",
+     "potencia": "245 cv",
+     "consumo": "",
+     "preco": "FIPE dez/2026: R$ 77.509"
+    }
+   },
+   {
+    "texto": "O Volvo S60 T5 R-Design 2015 vem com o motor Drive-E: um 2.0 turbo de 245 cavalos e 35,7 quilos de torque, ligado a um câmbio automático de oito marchas.",
+    "assunto": "Volvo S60",
+    "destaques": []
+   },
+   {
+    "texto": "Resultado: 0 a 100 em 6,3 segundos. É tempo de esportivo.",
+    "assunto": "Volvo S60",
+    "destaques": []
+   },
+   {
+    "texto": "Para ter uma ideia de onde ele estava posicionado: em 2015, o S60 de entrada custava praticamente o mesmo que um BMW 320i ou um Audi A4. Era um concorrente direto dos alemães.",
+    "assunto": "Volvo S60",
+    "destaques": []
+   },
+   {
+    "texto": "Quando novo, em 2014, esse sedã estava tabelado em mais de 138 mil reais. Hoje a FIPE de dezembro marca 77 mil e 500. Quase metade.",
+    "assunto": "Volvo S60",
+    "destaques": []
+   },
+   {
+    "texto": "Agora, um detalhe importante. O S60 T5 de 2014 usava outro conjunto, com câmbio de dupla embreagem. Se a sua ideia é o Drive-E, confira no documento e no câmbio se é mesmo o de oito marchas.",
+    "assunto": "Volvo S60",
+    "destaques": []
+   },
+   {
+    "texto": "O próximo é um alemão que faz uma coisa que quase nenhum hatch faz.",
+    "assunto": "BMW 120i",
+    "destaques": [],
+    "capitulo": "BMW 120i: tração traseira de verdade",
+    "ficha": {
+     "carro": "BMW 120i Sport",
+     "geracao": "2011-2019",
+     "ano": "2015",
+     "motor": "2.0 turbo flex, automático 8 marchas",
+     "potencia": "184 cv",
+     "consumo": "",
+     "preco": "FIPE dez/2026: R$ 82.648"
+    }
+   },
+   {
+    "texto": "O BMW 120i tem tração traseira. Num hatch médio, isso é raridade.",
+    "assunto": "BMW 120i",
+    "destaques": []
+   },
+   {
+    "texto": "O motor é um 2.0 turbo flex de 184 cavalos, com 27,5 quilos de torque já a partir de 1.250 giros. Com o câmbio de oito marchas, vai de 0 a 100 em 7,2 segundos.",
+    "assunto": "BMW 120i",
+    "destaques": []
+   },
+   {
+    "texto": "Em 2015, o 120i Sport custava 126 mil reais. Hoje a FIPE aponta 82 mil e 600.",
+    "assunto": "BMW 120i",
+    "destaques": []
+   },
+   {
+    "texto": "Já na versão de entrada, ele vinha com rodas de 17 polegadas, bancos esportivos, volante multifuncional em couro e o sistema iDrive da BMW. E o motor é o mesmo do 320i, que você vai ver daqui a pouco.",
+    "assunto": "BMW 120i",
+    "destaques": []
+   },
+   {
+    "texto": "O ponto fraco é o espaço. Atrás, quem tem mais de 1,80 vai reclamar. Mas para quem roda sozinho ou em dois, é um dos carros mais gostosos de dirigir dessa lista.",
+    "assunto": "BMW 120i",
+    "destaques": []
+   },
+   {
+    "texto": "Agora, um nome que todo mundo conhece. Só que pouca gente conhece a versão certa.",
+    "assunto": "Ford Fusion",
+    "destaques": [],
+    "capitulo": "Ford Fusion Titanium AWD: o mais completo da lista",
+    "ficha": {
+     "carro": "Ford Fusion Titanium AWD",
+     "geracao": "2013-2020",
+     "ano": "2016",
+     "motor": "2.0 EcoBoost turbo, automático 6 marchas",
+     "potencia": "234 cv",
+     "consumo": "",
+     "preco": "FIPE out/2026: R$ 82.022"
+    }
+   },
+   {
+    "texto": "O Fusion Titanium com tração integral era o topo de linha. No modelo 2017, ele custava 154 mil e 500 reais.",
+    "assunto": "Ford Fusion",
+    "destaques": []
+   },
+   {
+    "texto": "No 2016, o motor 2.0 EcoBoost entrega 234 cavalos. A partir do 2017, subiu para 248. Sempre com câmbio automático de seis marchas e tração nas quatro rodas.",
+    "assunto": "Ford Fusion",
+    "destaques": []
+   },
+   {
+    "texto": "E o porta-malas é de família: são 530 litros.",
+    "assunto": "Ford Fusion",
+    "destaques": []
+   },
+   {
+    "texto": "A Ford posicionava essa versão para brigar com Audi A4, Classe C e Série 3. E na linha 2017 ela destacava itens que muito alemão não tinha: airbag de joelho para motorista e passageiro e até cinto inflável no banco de trás.",
+    "assunto": "Ford Fusion",
+    "destaques": []
+   },
+   {
+    "texto": "Com a tração integral, o 0 a 100 fica na casa dos 7 segundos.",
+    "assunto": "Ford Fusion",
+    "destaques": []
+   },
+   {
+    "texto": "Hoje, um Fusion Titanium AWD 2016 está em 82 mil reais na FIPE. Pelo que ele oferece de espaço, conforto e tecnologia, é muito carro pelo preço.",
+    "assunto": "Ford Fusion",
+    "destaques": []
+   },
+   {
+    "texto": "Antes de fechar, olhe o histórico de revisões e a tração integral, que precisa de manutenção em dia. E lembre: é gasolina, sem opção de etanol.",
+    "assunto": "Ford Fusion",
+    "destaques": []
+   },
+   {
+    "texto": "Se o Fusion é o mais completo, o próximo é o mais bonito.",
+    "assunto": "Audi A5 Sportback",
+    "destaques": [],
+    "capitulo": "Audi A5 Sportback: o cupê de quatro portas",
+    "ficha": {
+     "carro": "Audi A5 Sportback 2.0 TFSI quattro",
+     "geracao": "2009-2016",
+     "ano": "2015",
+     "motor": "2.0 turbo TFSI, dupla embreagem",
+     "potencia": "mais de 210 cv",
+     "consumo": "",
+     "preco": "FIPE dez/2026: R$ 93.238"
+    }
+   },
+   {
+    "texto": "O A5 Sportback tem cara de cupê, mas tem quatro portas e uma tampa traseira que abre junto com o vidro.",
+    "assunto": "Audi A5 Sportback",
+    "destaques": []
+   },
+   {
+    "texto": "A versão 2.0 TFSI quattro tem motor turbo de mais de 210 cavalos, 35,7 quilos de torque e tração integral. Faz de 0 a 100 em 6,5 segundos.",
+    "assunto": "Audi A5 Sportback",
+    "destaques": []
+   },
+   {
+    "texto": "Repare que na mesma época existia o A5 Sportback 1.8, mais em conta e bem menos esperto. Se for procurar, foque no 2.0 quattro: na FIPE a diferença hoje é pequena, mas na direção é enorme.",
+    "assunto": "Audi A5 Sportback",
+    "destaques": []
+   },
+   {
+    "texto": "Em 2015, a Audi pedia quase 223 mil reais por essa versão. Hoje a FIPE de dezembro marca 93 mil e 200. Ele perdeu mais da metade do valor.",
+    "assunto": "Audi A5 Sportback",
+    "destaques": []
+   },
+   {
+    "texto": "O cuidado aqui é com o câmbio de dupla embreagem. Peça o histórico de manutenção e, se puder, leve num especialista em Audi antes de comprar.",
+    "assunto": "Audi A5 Sportback",
+    "destaques": []
+   },
+   {
+    "texto": "O sexto carro talvez seja o sedã premium mais famoso do Brasil.",
+    "assunto": "BMW 320i",
+    "destaques": [],
+    "capitulo": "BMW 320i: o pioneiro flex",
+    "ficha": {
+     "carro": "BMW 320i",
+     "geracao": "2012-2019",
+     "ano": "2015",
+     "motor": "2.0 turbo flex, automático 8 marchas",
+     "potencia": "184 cv",
+     "consumo": "",
+     "preco": "FIPE nov/2026: R$ 95.612 (M Sport)"
+    }
+   },
+   {
+    "texto": "O BMW 320i 2015 já era flex e usa o mesmo 2.0 turbo de 184 cavalos do 120i, com câmbio de oito marchas e tração traseira.",
+    "assunto": "BMW 320i",
+    "destaques": []
+   },
+   {
+    "texto": "Ele foi o primeiro BMW flex vendido no Brasil, com 27,5 quilos de torque entre 1.250 e 4.500 giros. Na prática, é aquele empurrão logo que você pisa.",
+    "assunto": "BMW 320i",
+    "destaques": []
+   },
+   {
+    "texto": "Quando novo, em 2015, a tabela começava em 134 mil e 950 reais e passava de 164 mil na versão Sport GP.",
+    "assunto": "BMW 320i",
+    "destaques": []
+   },
+   {
+    "texto": "Hoje, um 320i M Sport 2015 vale perto de 95 mil e 600 na FIPE.",
+    "assunto": "BMW 320i",
+    "destaques": []
+   },
+   {
+    "texto": "A vantagem dele é ser muito comum. Tem peça, tem oficina especializada em quase toda cidade grande e tem muito anúncio para comparar. Então dá para escolher com calma o mais bem cuidado.",
+    "assunto": "BMW 320i",
+    "destaques": []
+   },
+   {
+    "texto": "E o último dos sete é o mais caro, mas também o mais sofisticado.",
+    "assunto": "Mercedes-Benz C 200",
+    "destaques": [],
+    "capitulo": "Mercedes C 200: o pequeno Classe S",
+    "ficha": {
+     "carro": "Mercedes-Benz C 200 Avantgarde",
+     "geracao": "2014-2021",
+     "ano": "2015",
+     "motor": "2.0 turbo gasolina, automático 7 marchas",
+     "potencia": "184 cv",
+     "consumo": "",
+     "preco": "FIPE out/2026: R$ 105.169"
+    }
+   },
+   {
+    "texto": "Quando essa geração do Classe C foi lançada na Europa, ganhou o apelido de pequeno Classe S, por causa do acabamento.",
+    "assunto": "Mercedes-Benz C 200",
+    "destaques": []
+   },
+   {
+    "texto": "O C 200 Avantgarde chegou ao Brasil por 154 mil e 900 reais, com motor 2.0 turbo de 184 cavalos e 30,6 quilos de torque desde 1.200 giros. De 0 a 100 em 7,3 segundos.",
+    "assunto": "Mercedes-Benz C 200",
+    "destaques": []
+   },
+   {
+    "texto": "E já vinha com teto solar, bancos elétricos e até sistema que estaciona o carro sozinho.",
+    "assunto": "Mercedes-Benz C 200",
+    "destaques": []
+   },
+   {
+    "texto": "Essa geração também usa muito alumínio na carroceria, quase metade, e por isso ficou 60 quilos mais leve que a anterior. Leveza que aparece na direção.",
+    "assunto": "Mercedes-Benz C 200",
+    "destaques": []
+   },
+   {
+    "texto": "Hoje ele vale cerca de 105 mil reais na FIPE. Ainda abaixo do Corolla 2020.",
+    "assunto": "Mercedes-Benz C 200",
+    "destaques": []
+   },
+   {
+    "texto": "Prometi um bônus, e ele é o carro que mais assusta quando você vê o preço.",
+    "assunto": "BMW 528i",
+    "destaques": [],
+    "capitulo": "Bônus: BMW 528i pelo preço de um Corolla",
+    "ficha": {
+     "carro": "BMW 528i M Sport",
+     "geracao": "2010-2016",
+     "ano": "2015",
+     "motor": "2.0 turbo, automático 8 marchas",
+     "potencia": "245 cv",
+     "consumo": "",
+     "preco": "FIPE dez/2026: R$ 112.050"
+    }
+   },
+   {
+    "texto": "O BMW Série 5 é o sedã executivo da marca, um degrau acima do Série 3.",
+    "assunto": "BMW 528i",
+    "destaques": []
+   },
+   {
+    "texto": "O 528i tem 2.0 turbo de 245 cavalos, 35,7 quilos de torque a 1.250 giros, câmbio de oito marchas e tração traseira. Vai de 0 a 100 em 6,2 segundos e chega a 250 por hora.",
+    "assunto": "BMW 528i",
+    "destaques": []
+   },
+   {
+    "texto": "É um carro grande, com mais de 1.600 quilos, tanque de 70 litros e pneus traseiros mais largos que os da frente. Feito para viajar longe com conforto de primeira classe.",
+    "assunto": "BMW 528i",
+    "destaques": []
+   },
+   {
+    "texto": "E na FIPE de dezembro, um 528i M Sport 2015 vale 112 mil reais. Menos que o Corolla 2020.",
+    "assunto": "BMW 528i",
+    "destaques": [],
+    "numero": {
+     "valor": "R$ 112.050",
+     "rotulo": "528i M Sport 2015",
+     "comparar": {
+      "valor": "R$ 113.958",
+      "rotulo": "Corolla XEi 2020"
+     }
+    }
+   },
+   {
+    "texto": "Agora, a parte que pouca gente fala.",
+    "assunto": "Ford Fusion",
+    "destaques": [],
+    "capitulo": "Vale a pena?"
+   },
+   {
+    "texto": "Comprar barato não quer dizer manter barato. Seguro, peças e revisão de um carro premium continuam com preço de carro premium.",
+    "assunto": "Mercedes-Benz C 200",
+    "destaques": []
+   },
+   {
+    "texto": "Então, antes de fechar qualquer um desses, faça uma vistoria cautelar, peça o histórico de revisões e faça uma cotação de seguro com a placa na mão.",
+    "assunto": "BMW 320i",
+    "destaques": []
+   },
+   {
+    "texto": "Se o carro passar nesse teste, você leva para casa muito mais carro do que pagou.",
+    "assunto": "Volvo S60",
+    "destaques": []
+   },
+   {
+    "texto": "E você, qual desses colocaria na garagem? E qual carro de luxo barato ficou de fora da lista? Conta aqui nos comentários.",
+    "assunto": "Hyundai Azera",
+    "destaques": []
+   }
+  ],
+  "post": {
+   "titulo_yt": "7 CARROS DE LUXO mais BARATOS que um COROLLA usado (FIPE atualizada)",
+   "legenda": "Hyundai Azera V6, Volvo S60 T5, BMW 120i, Ford Fusion Titanium AWD, Audi A5 Sportback quattro, BMW 320i e Mercedes C 200: sete carros de luxo usados que hoje valem menos que um Corolla 2020 na Tabela FIPE. E de bônus, um BMW 528i. Veja quanto cada um vale e o que conferir antes de comprar.\n\nQual desses você levaria? Conta nos comentários!",
+   "hashtags": [
+    "carrosdeluxo",
+    "carrosusados",
+    "tabelafipe",
+    "corolla",
+    "bmw",
+    "mercedes",
+    "audi",
+    "volvo",
+    "fusion",
+    "seminovos"
+   ],
+   "comentario": "Qual desses você colocaria na garagem? E qual carro de luxo barato ficou de fora? 👇",
+   "fontes": [
+    "veiculos.fipe.org.br",
+    "valorfinal.com.br",
+    "consultadeplaca.net",
+    "fichacompleta.com.br",
+    "motorshow.com.br",
+    "icarros.com.br",
+    "car.blog.br",
+    "autoentusiastas.com.br",
+    "carzin.com.br",
+    "chavesnamao.com.br"
+   ],
+   "titulos": [
+    {
+     "titulo": "7 CARROS DE LUXO mais BARATOS que um COROLLA usado (FIPE atualizada)",
+     "estrategia": "curiosidade"
+    },
+    {
+     "titulo": "Carros de LUXO que custam MENOS que um Corolla usado",
+     "estrategia": "busca"
+    },
+    {
+     "titulo": "Um BMW Série 5 pelo preço de um COROLLA? 7 carros de luxo baratos",
+     "estrategia": "emoção"
+    }
+   ]
+  },
+  "thumbs": [
+   {
+    "texto": "MAIS BARATO QUE COROLLA",
+    "destaque": "COROLLA"
+   },
+   {
+    "texto": "LUXO POR 75 MIL",
+    "destaque": "75 MIL"
+   },
+   {
+    "texto": "SÉRIE 5 = COROLLA?",
+    "destaque": "SÉRIE 5"
+   }
+  ]
+ }
+}
