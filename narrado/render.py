@@ -516,6 +516,7 @@ PEDE_VISTA = [
                             r"espa[cç]o|espa[cç]oso)$")),
     ("rodas", re.compile(r"^(rodas?|aros?|pneus?)$")),
     ("porta_malas", re.compile(r"^(porta-malas|bagageiro)$")),
+    ("teto", re.compile(r"^(teto|tetos|panor[aâ]mico|conversível|conversivel|capota)$")),
     ("traseira", re.compile(r"^(lanternas?|traseira|traseiras)$")),
     ("frente", re.compile(r"^(far[oó]is|farol|grade)$")),
     ("motor", re.compile(r"^(cap[oô])$")),

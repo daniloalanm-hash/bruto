@@ -1903,6 +1903,8 @@ VISTAS = {
     "frente": ["a close-up of a car headlight", "the front grille of a car, close-up", "the front of a car"],
     "traseira": ["the rear of a car with its taillights", "a close-up of a car taillight"],
     "porta_malas": ["the open trunk of a car", "the cargo area of an SUV with the tailgate open"],
+    "teto": ["a panoramic glass sunroof seen from inside a car", "a car sunroof, close-up",
+             "a convertible car with its roof folding"],
     "motor": ["the engine bay of a car with the hood open", "a car engine, close-up"],
     "estrada": ["a car driving fast on a road", "a car driving on a highway", "a car driving on a curvy mountain road"],
     "exterior": ["a side view of a parked car", "a car parked in a city street", "a car photographed in a studio"],

@@ -121,6 +121,9 @@ navegador dele — para testar roteiro gerado pela ferramenta, ele cola o texto 
   de filme ("Territory"), queimada na Austrália e o C4 Cactus 2014 (carroceria que não é a vendida aqui).
 - "All-new"/"nova geração" no último ano da faixa é a geração seguinte: fora.
 - A faixa `geracao` da ficha usa os anos mundiais da geração (revelação → troca), não só os anos de Brasil.
+  Se a reestilização mudou a cara do carro, a faixa vai da revelação da fase certa até a véspera da seguinte
+  (Fusion 2013 → 2012–2016; S60 2015 → 2013–2018).
+- Vista "teto" (teto solar/panorâmico, conversível com capota abrindo): fala com teto/panorâmico/conversível/capota.
 - Cada trecho passa pelo CLIP: o que não é o carro (gente, mão no volante, desenho do designer, paisagem,
   cena de filme, legenda) sai do banco; o resto ganha a vista (interior, painel, rodas…) que a fala pede.
 - Na abertura, fala com preço de um carro mostra esse carro.
