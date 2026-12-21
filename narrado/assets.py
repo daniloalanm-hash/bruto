@@ -1848,9 +1848,46 @@ def checar_marca(video):
     return info
 
 
+_VERSAO_ANALISE = None
+
+
+def _versao_analise():
+    """Muda quando o código da análise muda: análise guardada de outra versão não vale."""
+    global _VERSAO_ANALISE
+    if _VERSAO_ANALISE is None:
+        import hashlib
+        with open(os.path.abspath(__file__), "rb") as f:
+            _VERSAO_ANALISE = hashlib.md5(f.read()).hexdigest()[:12]
+    return _VERSAO_ANALISE
+
+
 def _analisar_corrido(arquivo):
+    """Análise dos trechos de um vídeo (a parte mais lenta da preparação). Fica guardada ao lado do vídeo, no
+    material que o servidor reaproveita entre vídeos: carro que volta num vídeo novo não é analisado de novo."""
+    guardada = arquivo + ".analise.json"
+    try:
+        tam = os.path.getsize(arquivo)
+        with open(guardada, encoding="utf-8") as f:
+            g = json.load(f)
+        quadros_ok = all(os.path.exists(q) for t in g.get("trechos", []) for _, q in (t.get("quadros") or []))
+        if g.get("versao") == _versao_analise() and g.get("tamanho") == tam and quadros_ok:
+            print(f"análise reaproveitada: {os.path.basename(arquivo)}", flush=True)
+            return arquivo, g["trechos"], g["extra"]
+    except Exception:
+        pass
     extra = {}
-    return arquivo, trechos_corridos(arquivo, extra), extra
+    trechos = trechos_corridos(arquivo, extra)
+    try:
+        with open(guardada + ".tmp", "w", encoding="utf-8") as f:
+            json.dump({"versao": _versao_analise(), "tamanho": os.path.getsize(arquivo), "trechos": trechos,
+                       "extra": extra}, f)
+        os.replace(guardada + ".tmp", guardada)
+    except Exception:
+        try:
+            os.remove(guardada + ".tmp")
+        except OSError:
+            pass
+    return arquivo, trechos, extra
 
 
 def banco_corrido(jogos_info, pasta_thumbs, progresso=None, ti0=0):

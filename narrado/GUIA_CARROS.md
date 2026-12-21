@@ -239,3 +239,6 @@ navegador dele — para testar roteiro gerado pela ferramenta, ele cola o texto 
 - Títulos recusados quando o pedido não cita: rali/WRC/Evolution/onboard/hillclimb/race e outra carroceria
   (cabrio/conversível/coupé/sportback/shooting). Atalho do Mac recusa vídeo vertical ou abaixo de 720p.
 - Cartão de preço: "pagou" conta como preço de lançamento (não vira "na FIPE hoje").
+- Velocidade (20/12): vídeo da biblioteca já em H.264 ≤1080p é copiado, não reconvertido; a análise de trechos de
+  cada vídeo fica guardada ao lado dele (`<vídeo>.analise.json`, invalida quando assets.py muda) e é reaproveitada
+  pelo cache do servidor; a transcrição da voz começa no início da preparação, em paralelo com as imagens.

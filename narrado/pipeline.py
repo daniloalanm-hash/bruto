@@ -309,6 +309,18 @@ BIB_BLOQUEIO = set((ler(os.path.join(os.path.dirname(os.path.abspath(__file__)),
                    .get("itens", []))
 
 
+def _h264_ate_1080(path):
+    """Vídeo H.264 com até 1080 de altura e pixel 4:2:0? Então dá para usar sem reconverter."""
+    try:
+        r = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries",
+                            "stream=codec_name,height,pix_fmt", "-of", "json", path], capture_output=True, text=True,
+                           timeout=60)
+        s = (json.loads(r.stdout).get("streams") or [{}])[0]
+        return s.get("codec_name") == "h264" and 0 < int(s.get("height") or 0) <= 1080 and s.get("pix_fmt") == "yuv420p"
+    except Exception:
+        return False
+
+
 def da_biblioteca(alvos):
     """Itens da biblioteca (mandados uma vez pela tela) dos jogos deste vídeo. Devolve entradas no formato
     dos links: {"jogo", "url"} para link e {"jogo", "arquivo"} para vídeo/imagem já pronto no RAW."""
@@ -357,8 +369,11 @@ def da_biblioteca(alvos):
                         f.write(g.read())
             try:
                 if final.endswith(".mp4"):
-                    ffmpeg("-i", bruto, "-t", assets.TRECHO_MAX, "-an", "-vf", "scale=-2:'min(1080,ih)'",
-                           "-c:v", "libx264", "-preset", "veryfast", "-crf", 20, final)
+                    if _h264_ate_1080(bruto):  # já veio pronto (atalho do Mac): copiar é instantâneo
+                        ffmpeg("-i", bruto, "-t", assets.TRECHO_MAX, "-an", "-c:v", "copy", "-movflags", "+faststart", final)
+                    else:
+                        ffmpeg("-i", bruto, "-t", assets.TRECHO_MAX, "-an", "-vf", "scale=-2:'min(1080,ih)'",
+                               "-c:v", "libx264", "-preset", "veryfast", "-crf", 20, final)
                 else:
                     ffmpeg("-i", bruto, "-frames:v", 1, "-q:v", 2, final)
             except Exception as e:
@@ -540,6 +555,21 @@ def preparar(pasta, st):
               **({"pausa": min(max(float(c["pausa"]), 0), 20)} if str(c.get("pausa") or "").replace(".", "", 1).isdigit() and float(c["pausa"]) > 0 else {})}
              for c in job["cenas"] if c.get("texto", "").strip()]
     nomes, n_trailers = jogos_necessarios(job, cenas)
+    # a transcrição da voz não depende das imagens: começa já, em paralelo com a busca e a análise dos vídeos
+    # (antes esperava tudo terminar: ~18 min a mais num vídeo longo)
+    transcricao = {}
+    if job.get("voz", {}).get("modo", "gravada") != "ia" and (job.get("voz") or {}).get("arquivo"):
+        import threading
+
+        def _transcrever_ja():
+            try:
+                dicas0 = ", ".join(dict.fromkeys(list(nomes) + (job.get("jogos") or [])))
+                transcricao["palavras"] = fala.transcrever(audio_limpo(os.path.join(pasta, job["voz"]["arquivo"])),
+                                                           MODELO_WHISPER, dicas0)
+            except Exception as e:  # não trava: transcreve de novo no lugar de sempre
+                print(f"aviso: transcrição antecipada falhou ({e}); transcrevendo depois", flush=True)
+        transcricao["fio"] = threading.Thread(target=_transcrever_ja, daemon=True)
+        transcricao["fio"].start()
     campanha = jogo_de_campanha(nomes, cenas, job)
     if campanha:
         # vídeo de campanha patrocinada: só o jogo da campanha aparece, nada de outro jogo nem de busca
@@ -671,8 +701,12 @@ def preparar(pasta, st):
     else:
         audio = os.path.join(pasta, job["voz"]["arquivo"])
         st.etapa("Transcrevendo a sua gravação", 30)
-        dicas = ", ".join(dict.fromkeys([j["nome"] for j in jogos] + (job.get("jogos") or [])))
-        palavras = fala.transcrever(audio_limpo(audio), MODELO_WHISPER, dicas)
+        if transcricao.get("fio"):
+            transcricao["fio"].join()
+        palavras = transcricao.get("palavras")
+        if palavras is None:
+            dicas = ", ".join(dict.fromkeys([j["nome"] for j in jogos] + (job.get("jogos") or [])))
+            palavras = fala.transcrever(audio_limpo(audio), MODELO_WHISPER, dicas)
     st.etapa("Cortando erros e repetições", 55)
     palavras, faltando = fala.editar(palavras, cenas, [j["nome"] for j in jogos])
     if modo == "ia":
