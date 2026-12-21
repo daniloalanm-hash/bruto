@@ -558,7 +558,8 @@ def preparar(pasta, st):
     # a transcrição da voz não depende das imagens: começa já, em paralelo com a busca e a análise dos vídeos
     # (antes esperava tudo terminar: ~18 min a mais num vídeo longo)
     transcricao = {}
-    if job.get("voz", {}).get("modo", "gravada") != "ia" and (job.get("voz") or {}).get("arquivo"):
+    so_banco = bool(os.environ.get("NARRADO_SO_BANCO"))  # teste_visao: para depois de escolher os trechos
+    if not so_banco and job.get("voz", {}).get("modo", "gravada") != "ia" and (job.get("voz") or {}).get("arquivo"):
         import threading
 
         def _transcrever_ja():
@@ -663,6 +664,8 @@ def preparar(pasta, st):
                 print(f"{j['nome']}: {tem:.0f}s → {assets.segundos_de_video(banco, j['chave']):.0f}s de vídeo", flush=True)
     else:
         banco = _banco_cortes(jogos, cenas, nomes, job, pasta, st, prog)
+    if so_banco:
+        return banco
     banco.update(assets.baixar_imagens_materia(job.get("imagens_materia"), RAW))
     # fotos reais (Wikimedia Commons, licença livre) do que o tópico mostra quando não é jogo:
     # console, controle, pessoa, empresa, evento
@@ -1382,6 +1385,23 @@ def teste_job(pasta, st):
             pub(*saidas)
 
 
+def teste_visao(pasta, st):
+    """Diagnóstico da conferência visual do modelo: roda a preparação até escolher os trechos (biblioteca +
+    análise + CLIP) e publica modelo_debug.jpg/.json (cada trecho de exterior: nota do certo x errado)."""
+    os.environ["NARRADO_SO_BANCO"] = "1"
+    assets.DEBUG_MODELO = pasta
+    banco = preparar(pasta, st) or {}
+    por = {}
+    for m in banco.values():
+        if m.get("tipo") == "v":
+            por[m["jogo"]] = por.get(m["jogo"], 0.0) + float(m.get("dur") or 0)
+    print(f"segundos de vídeo por carro depois da conferência: { {k: round(v) for k, v in por.items()} }", flush=True)
+    pub = publicador()
+    arqs = [os.path.join(pasta, n) for n in ("modelo_debug.jpg", "modelo_debug.json") if os.path.exists(os.path.join(pasta, n))]
+    if pub and arqs:
+        pub(*arqs)
+
+
 def main():
     fase, pasta = sys.argv[1], os.path.abspath(sys.argv[2])
     pub = publicador()
@@ -1391,7 +1411,7 @@ def main():
         fase = "teste_job"
     try:
         {"preparar": preparar, "legenda": so_legenda, "teste_transcricao": teste_transcricao,
-         "teste_fontes": teste_fontes, "teste_referencia": teste_referencia, "teste_corrido": teste_corrido, "teste_trecho": teste_trecho, "teste_quadros": teste_quadros, "teste_steam": teste_steam, "teste_links": teste_links, "teste_carros": teste_carros, "teste_job": teste_job, "thumbs": so_thumbs}.get(fase, rerender)(pasta, st)
+         "teste_fontes": teste_fontes, "teste_referencia": teste_referencia, "teste_corrido": teste_corrido, "teste_trecho": teste_trecho, "teste_quadros": teste_quadros, "teste_steam": teste_steam, "teste_links": teste_links, "teste_carros": teste_carros, "teste_visao": teste_visao, "teste_job": teste_job, "thumbs": so_thumbs}.get(fase, rerender)(pasta, st)
     except Exception as e:
         traceback.print_exc()
         st.erro(str(e)[:400])
