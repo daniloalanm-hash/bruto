@@ -244,13 +244,13 @@ navegador dele — para testar roteiro gerado pela ferramenta, ele cola o texto 
   pelo cache do servidor; a transcrição da voz começa no início da preparação, em paralelo com as imagens.
 
 ## 21/12 — carro errado na tela (Ralliart/Evolution/Lancer antigo, Sportage nova, V60 no lugar do S60)
-- **Conferência visual do modelo** (`assets.conferir_modelo`, roda no fim do `banco_corrido`): CLIP de carros
-  (open_clip ViT-B-16 `laion2b_s34b_b88k`) classifica cada quadro de exterior entre o carro certo
-  ("<ano da ficha> <modelo> <carroceria>") e o que aparece no lugar dele: geração anterior/seguinte, outra
-  carroceria, `CONFUNDE` (versões de rali/irmãos) e irmãos da mesma marca no vídeo. Trecho com a maioria dos quadros
-  "errados" (≥ `MODELO_LIMITE`) sai; vídeo com ≥60% dos trechos errados sai inteiro. Calibrar com a fase
-  `teste_visao` (publica `modelo_debug.jpg/.json` na release do vídeo).
-  (1ª tentativa, comparação imagem x fotos do Commons, não separa gerações vizinhas: tirava a V60 certa inteira.)
+- **Conferência visual do modelo** (`assets.conferir_modelo`, fim do `banco_corrido`): CLIP de carros (open_clip
+  ViT-B-16 `laion2b_s34b_b88k`) faz testes curtos por quadro de exterior ("geração certa x anterior x seguinte" e
+  "este modelo x CONFUNDE/irmãos da marca"). **Só marca** o vídeo como suspeito (`suspeita` no banco) — 3 rodadas
+  de `teste_visao` em 21/12 mostraram que, sem treino, ele não separa gerações vizinhas nem S60 x V60 com segurança
+  (tirava o Fusion certo inteiro). A tela de revisão mostra os suspeitos primeiro; quem tira é o Danilo.
+- **Bloqueio**: `biblioteca_bloqueio.json` (`itens`: id da biblioteca/nome original/id do Dailymotion; `trechos`:
+  id -> [[início, fim]] para um pedaço ruim de vídeo bom) + `bloqueio.json` da release `narrado-biblioteca` (tela).
 - **Título**: salão do automóvel no último ano da faixa = estreia da geração seguinte (`SALAO`); "ralliart" em `OUTRO_CARRO`.
 - **Revisar vídeos por carro** (tela de ajustes): "✕ Não é este carro" tira o vídeo no "Aplicar ajustes" e grava em
   `bloqueio.json` (release `narrado-biblioteca`) — o servidor e o atalho do Mac nunca mais usam/baixam.
