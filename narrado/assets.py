@@ -2305,12 +2305,11 @@ CONFUNDE = {
 MODELO_CLIP = {"bmw 118i": "BMW 1 Series", "mercedes benz cla 200": "Mercedes-Benz CLA-Class",
                "peugeot 308 cc": "Peugeot 308 CC", "citroen ds5": "Citroen DS5"}
 CARROCERIAS = ["Sedan", "Wagon", "Hatchback", "SUV", "Convertible", "Coupe"]
-MODELO_LIMITE = 0.60    # quadro errado: soma das classes "erradas" acima disso
 MODELO_QUADROS = 5      # quadros conferidos por trecho
 DEBUG_MODELO = None     # pasta: grava modelo_debug.jpg/.json (teste e preparar)
 VISTAS_JULGADAS = {"frente", "traseira", "exterior", "estrada", "rodas"}
 _CLIP_CARROS = []
-_CARROCERIA = {}        # nome -> carroceria detectada
+CARROCERIA_CARRO = {}   # nome -> carroceria da ficha ("carroceria": "SUV"/"Sedan"/...)
 _LINHAS_DEBUG = []
 
 
@@ -2371,39 +2370,40 @@ def _textos(clip, frases):
     return t / t.norm(dim=-1, keepdim=True)
 
 
-def _classes_do_carro(nome, carroceria, irmaos):
-    """(frases, é_certa[]) no formato "a photo of a 2012 Volvo V60 Wagon." (como os bancos de carros rotulam)."""
+CARROCERIA_DO_MODELO = {  # a ficha pode trazer "carroceria"; sem ela, estes (senão o teste de carroceria não roda)
+    "kia sportage": "SUV", "volvo s60": "Sedan", "volvo v60": "Wagon", "bmw 118i": "Hatchback",
+    "citroen ds5": "Hatchback", "ford fusion": "Sedan", "peugeot 308 cc": "Convertible",
+    "mercedes benz cla 200": "Sedan", "mitsubishi lancer": "Sedan",
+}
+MODELO_LIMITE = 0.80    # teste reprova o quadro quando o "errado" leva isso da probabilidade
+
+
+def _testes_do_carro(nome, carroceria, irmaos):
+    """Testes de 1 contra poucos (com muitas classes erradas a soma delas ganha sempre por acaso):
+    [(nome do teste, [frases], índice da certa)]."""
     faixa = ANOS_CARRO.get(nome) or (2010, 2014)
     a, b = faixa
     m = (a + b) // 2
     chave = _norm_nome(nome)
     mod = MODELO_CLIP.get(chave, nome)
-    frases, certa = [], []
-
-    def add(f, ok):
-        frases.append(f"a photo of a {f}.")
-        certa.append(ok)
-    for y in sorted({a, m, b}):
-        add(f"{y} {mod} {carroceria}", True)
-    for y in (a - 9, a - 5):          # geração anterior
-        if y >= 1985:
-            add(f"{y} {mod} {carroceria}", False)
-    for y in (b + 4, b + 8):          # geração seguinte
-        if y <= 2027:
-            add(f"{y} {mod} {carroceria}", False)
-    for c in CARROCERIAS:              # outra carroceria do mesmo nome
-        if c != carroceria:
-            add(f"{m} {mod} {c}", False)
-    for o in CONFUNDE.get(chave, []) + list(irmaos):
-        add(f"{m} {o}", False)
-    return frases, certa
+    cb = f" {carroceria}" if carroceria else ""
+    f = lambda x: f"a photo of a {x}."
+    testes = []
+    ger = [f(f"{m} {mod}{cb}")] + ([f(f"{a - 7} {mod}")] if a - 7 >= 1985 else []) + \
+          ([f(f"{b + 5} {mod}")] if b + 5 <= 2027 else [])
+    testes.append(("geração", ger, 0))
+    outros = CONFUNDE.get(chave, []) + list(irmaos)
+    if outros:
+        testes.append(("outro carro", [f(f"{m} {mod}{cb}")] + [f(f"{m} {o}") for o in outros], 0))
+    return testes
 
 
 def conferir_modelo(banco, nomes_por_chave, pasta_refs=None, debug_dir=None):
-    """Tira do banco os trechos que mostram outro carro (outra geração, outra carroceria, versão de rali, o irmão
-    da mesma marca). Cada quadro de exterior é classificado (CLIP de carros, sem treino) entre o carro certo —
-    ano da ficha + carroceria — e o que costuma aparecer no lugar dele. Vídeo com a maioria dos trechos errados
-    sai inteiro (o interior dele também)."""
+    """Tira do banco os trechos que mostram outro carro (outra geração, versão de rali, o irmão de outra
+    carroceria). Cada quadro de exterior passa por testes curtos (CLIP de carros, sem treino): "geração certa x
+    anterior x seguinte" e "este modelo x o que confunde". Quadro reprovado com folga (MODELO_LIMITE) conta contra;
+    trecho com a maioria reprovada sai; vídeo com 60% dos trechos fora sai inteiro (o interior dele também).
+    É a primeira peneira: a tela "Revisar vídeos por carro" é a palavra final."""
     clip = _carregar_clip_carros()
     if not clip:
         print("ALERTA: sem o CLIP de carros, a conferência visual do modelo não rodou", flush=True)
@@ -2425,39 +2425,35 @@ def conferir_modelo(banco, nomes_por_chave, pasta_refs=None, debug_dir=None):
         if not validos:
             continue
         E = torch.stack([e for _, _, e in validos])
-        mod = MODELO_CLIP.get(_norm_nome(nome), nome)
-        if nome not in _CARROCERIA:
-            # carroceria do carro: a mais votada nos quadros deste carro (a maioria do material é do carro certo)
-            tb = _textos(clip, [f"a photo of a {mod} {c}." for c in CARROCERIAS])
-            votos = (100.0 * E @ tb.T).softmax(dim=-1).mean(dim=0).tolist()
-            _CARROCERIA[nome] = CARROCERIAS[max(range(len(votos)), key=lambda i: votos[i])]
-            print(f"conferência visual {nome}: carroceria {_CARROCERIA[nome]} "
-                  f"({', '.join(f'{c} {v:.2f}' for c, v in zip(CARROCERIAS, votos))})", flush=True)
+        carroceria = CARROCERIA_CARRO.get(nome) or CARROCERIA_DO_MODELO.get(_norm_nome(nome), "")
         marca = _norm_nome(nome).split()[:1]
-        irmaos = []
-        for o in todos:
-            if o != nome and _norm_nome(o).split()[:1] == marca:
-                irmaos.append(f"{MODELO_CLIP.get(_norm_nome(o), o)} {_CARROCERIA.get(o, '')}".strip())
-        frases, certa = _classes_do_carro(nome, _CARROCERIA[nome], irmaos)
-        T = _textos(clip, frases)
-        P = (100.0 * E @ T.T).softmax(dim=-1)
-        errada = torch.tensor([0.0 if c else 1.0 for c in certa])
-        p_err = (P * errada).sum(dim=-1).tolist()
-        top = P.argmax(dim=-1).tolist()
+        irmaos = [f"{MODELO_CLIP.get(_norm_nome(o), o)} {CARROCERIA_CARRO.get(o) or CARROCERIA_DO_MODELO.get(_norm_nome(o), '')}".strip()
+                  for o in todos if o != nome and _norm_nome(o).split()[:1] == marca]
+        testes = _testes_do_carro(nome, carroceria, irmaos)
+        reprova = [[] for _ in validos]
+        detalhe = [[] for _ in validos]
+        for nome_t, frases, certa in testes:
+            P = (100.0 * E @ _textos(clip, frases).T).softmax(dim=-1)
+            for i, pr in enumerate(P.tolist()):
+                p_certa = pr[certa]
+                detalhe[i].append(f"{nome_t[:3]} {p_certa:.2f}")
+                if 1 - p_certa >= MODELO_LIMITE:
+                    j = max((x for x in range(len(pr)) if x != certa), key=lambda x: pr[x])
+                    reprova[i].append(frases[j][13:-1])
         por_trecho = {}
-        for (k, arq, _), pe, tp in zip(validos, p_err, top):
-            por_trecho.setdefault(k, []).append((pe, frases[tp][13:-1], arq))
+        for (k, arq, _), rp, dt in zip(validos, reprova, detalhe):
+            por_trecho.setdefault(k, []).append((rp, dt, arq))
         fora, por_arquivo = set(), {}
         for k, notas in por_trecho.items():
-            ruins = [n for n in notas if n[0] >= MODELO_LIMITE]
-            ruim = len(notas) >= 2 and len(ruins) * 2 > len(notas) or len(notas) == 1 and notas[0][0] >= 0.8
+            ruins = [n for n in notas if n[0]]
+            ruim = len(ruins) * 2 > len(notas) if len(notas) >= 2 else bool(ruins)
             por_arquivo.setdefault(banco[k]["arquivo"], []).append(ruim)
             if ruim:
                 fora.add(k)
             if debug_dir:
-                pm = sum(n[0] for n in notas) / len(notas)
-                quem = max(set(n[1] for n in notas), key=[n[1] for n in notas].count)
-                _LINHAS_DEBUG.append((nome, k, notas[len(notas) // 2][2], ruim, pm, quem))
+                quem = ruins[0][0][0] if ruins else ""
+                n0 = notas[len(notas) // 2]
+                _LINHAS_DEBUG.append((nome, k, n0[2], ruim, f"{len(ruins)}/{len(notas)} " + " ".join(n0[1]), quem))
         for arq, vs in por_arquivo.items():
             if len(vs) >= 3 and sum(vs) / len(vs) >= 0.6:
                 antes = len(fora)
@@ -2468,7 +2464,7 @@ def conferir_modelo(banco, nomes_por_chave, pasta_refs=None, debug_dir=None):
             m = banco.pop(k, None)
             if m:
                 print(f"trecho fora (outro carro no lugar do {nome}): {m['arquivo']} t={m['t']:.1f}", flush=True)
-        print(f"conferência visual {nome}: {len(fora)} de {len(trechos)} trechos fora "
+        print(f"conferência visual {nome} ({carroceria or 'carroceria ?'}): {len(fora)} de {len(trechos)} trechos fora "
               f"({len(julgar)} de exterior conferidos)", flush=True)
     if debug_dir and _LINHAS_DEBUG:
         try:
@@ -2489,12 +2485,12 @@ def _folha_modelo(linhas, pasta):
             continue
         dr = ImageDraw.Draw(im)
         dr.rectangle([0, 0, tw, 26], fill=(200, 20, 20) if ruim else (0, 0, 0))
-        dr.text((2, 1), f"{k[:24]} {'FORA' if ruim else 'ok'} {pe:.2f}", fill="white")
+        dr.text((2, 1), f"{k[:22]} {'FORA' if ruim else 'ok'} {pe}"[:40], fill="white")
         dr.text((2, 13), quem[:38], fill="yellow")
         folha.paste(im, ((i % col) * tw, (i // col) * th))
     folha.save(os.path.join(pasta, "modelo_debug.jpg"), quality=78)
     with open(os.path.join(pasta, "modelo_debug.json"), "w", encoding="utf-8") as f:
-        json.dump([{"carro": n, "id": k, "fora": r, "p_errado": round(p, 3), "parece": q}
+        json.dump([{"carro": n, "id": k, "fora": r, "notas": p, "parece": q}
                    for n, k, _, r, p, q in linhas], f, ensure_ascii=False)
 
 

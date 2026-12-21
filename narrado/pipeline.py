@@ -620,6 +620,8 @@ def preparar(pasta, st):
             faixa = assets.anos_da_ficha(fi.get("geracao") or fi.get("ano")) if c.get("assunto") and fi else None
             if faixa:
                 assets.ANOS_CARRO[c["assunto"]] = faixa
+            if c.get("assunto") and fi.get("carroceria"):
+                assets.CARROCERIA_CARRO[c["assunto"]] = str(fi["carroceria"]).strip()
         if assets.ANOS_CARRO:
             print(f"gerações dos carros (anos aceitos nos vídeos): {assets.ANOS_CARRO}", flush=True)
         if corrido:  # vídeo de carro pede vistas variadas (interior, rodas, painel): mais vídeos por modelo
