@@ -4,6 +4,8 @@
 //   POST { acao: "parte", nome, n, base64 }               -> sobe parte de um arquivo (lib-<id>.<ext>.part<n>)
 //   POST { acao: "salvar", item: { jogo, tipo, nome?, url?, original? } } -> registra no índice
 //   POST { acao: "remover", id }                          -> tira do índice (e apaga as partes)
+//   POST { acao: "bloquear", arquivo, jogo }              -> vídeo errado (outro carro/geração): nunca mais entra
+//        (bloqueio.json na mesma release: ids da biblioteca e do Dailymotion; o servidor e o atalho do Mac leem)
 const { gh, REPO, subirAsset, lerAsset, checarSenha, responder, lerCorpo, httpError } = require('./_gh');
 
 const TAG = 'narrado-biblioteca';
@@ -83,6 +85,31 @@ module.exports = (req, res) => responder(res, async () => {
       }
     }
     return { ok: true, itens: resto };
+  }
+  if (corpo.acao === 'bloquear') {
+    const arquivo = String(corpo.arquivo || '').slice(0, 120);
+    const ids = new Set();
+    const lib = arquivo.match(/^lib_([a-z0-9]{4,20})\./);
+    const rel = await release(true);
+    if (lib) {
+      ids.add(lib[1]);
+      const it = (await indice(rel)).find((x) => x.id === lib[1]);
+      const dm = String((it && it.original) || '').match(/_(x[a-z0-9]{4,10})\.[a-z0-9]+$/);
+      if (it && it.original) ids.add(it.original);
+      if (dm) ids.add(dm[1]);
+    }
+    const dm = arquivo.match(/_(x[a-z0-9]{4,10})\.[a-z0-9]+$/);
+    if (dm) ids.add(dm[1]);
+    if (!ids.size) throw httpError(400, 'Esse arquivo não dá para bloquear (não é da biblioteca nem do Dailymotion).');
+    const a = (rel.assets || []).find((x) => x.name === 'bloqueio.json');
+    let bloq = { itens: [] };
+    if (a) { try { bloq = JSON.parse(await lerAsset(a)); } catch { bloq = { itens: [] }; } }
+    const antes = new Set(bloq.itens || []);
+    for (const i of ids) antes.add(i);
+    bloq.itens = [...antes];
+    bloq.motivos = { ...(bloq.motivos || {}), [arquivo]: { jogo: String(corpo.jogo || '').slice(0, 80), quando: new Date().toISOString() } };
+    await subirAsset(rel, 'bloqueio.json', JSON.stringify(bloq, null, 1), 'application/json');
+    return { ok: true, ids: [...ids] };
   }
   throw httpError(400, 'Ação desconhecida.');
 });

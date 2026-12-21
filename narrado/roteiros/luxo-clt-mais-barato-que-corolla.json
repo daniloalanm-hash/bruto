@@ -3,12 +3,11 @@
  "criado": "2026-12-20",
  "materia": null,
  "roteiro": {
-  "titulo": "9 CARROS DE LUXO que qualquer CLT pode comprar em 2026 (mais BARATOS que um COROLLA usado)",
+  "titulo": "8 CARROS DE LUXO que qualquer CLT pode comprar em 2026 (mais BARATOS que um COROLLA usado)",
   "titulo_tela": "LUXO PARA CLT",
   "formato": "horizontal",
   "nicho": "carros",
   "jogos": [
-   "Mitsubishi Lancer",
    "Kia Sportage",
    "Volvo S60",
    "BMW 118i",
@@ -26,18 +25,20 @@
     "capitulo": "Introdução"
    },
    {
-    "texto": "Hoje eu vou te mostrar nove carros de luxo que custavam entre 84 e 160 mil reais zero quilômetro, e que hoje, na Tabela FIPE, custam menos que um Corolla 2020 usado.",
+    "texto": "Hoje eu vou te mostrar oito carros de luxo que custavam entre 84 e 160 mil reais zero quilômetro, e que hoje, na Tabela FIPE, custam menos que um Corolla 2020 usado.",
     "assunto": "Mercedes-Benz CLA 200",
     "destaques": [],
     "numero": {
      "valor": "R$ 113.958",
      "rotulo": "Corolla XEi 2020 na FIPE"
-    }
+    },
+    "regravar": true
    },
    {
-    "texto": "Tem sedã japonês com cara de esportivo, tem SUV coreano com teto panorâmico, tem sueco de 245 cavalos, tem francês que parece cabine de avião e tem até conversível.",
+    "texto": "Tem SUV coreano com teto panorâmico, tem sueco de 245 cavalos, tem francês que parece cabine de avião e tem até conversível.",
     "assunto": "Citroën DS5",
-    "destaques": []
+    "destaques": [],
+    "regravar": true
    },
    {
     "texto": "São carros que, quando aparecem bem cuidados nos classificados, merecem uma olhada com calma. Então já se prepara, porque depois dessa lista você vai olhar os anúncios de um jeito bem diferente.",
@@ -45,80 +46,7 @@
     "destaques": []
    },
    {
-    "texto": "E a gente começa com um carro que até hoje engana muita gente.",
-    "assunto": "Mitsubishi Lancer",
-    "destaques": [],
-    "capitulo": "Mitsubishi Lancer GT: o sedã com cara de esportivo",
-    "ficha": {
-     "carro": "Mitsubishi Lancer GT",
-     "geracao": "2007-2015",
-     "ano": "2011 e 2012",
-     "motor": "2.0 16V gasolina, CVT",
-     "potencia": "160 cv",
-     "consumo": "8,8 km/l cidade",
-     "preco": "FIPE nov/2026: R$ 44.731 (2011)"
-    }
-   },
-   {
-    "texto": "O Mitsubishi Lancer chegou oficialmente ao Brasil em 2011, com a versão GT no topo da linha. E o visual dele é o grande trunfo: frente baixa, faróis com olhar bravo, para-choque com entradas de ar enormes, saias laterais e rodas de 18 polegadas.",
-    "assunto": "Mitsubishi Lancer",
-    "destaques": []
-   },
-   {
-    "texto": "Ele é a base do famoso Lancer Evolution. Mas o GT é um sedã médio comum, sem o turbo nem a tração do irmão famoso. Só que, com esse visual, ninguém precisa saber.",
-    "assunto": "Mitsubishi Lancer",
-    "destaques": []
-   },
-   {
-    "texto": "Na mecânica, o GT usa um 2.0 aspirado de 160 cavalos e 20,1 quilos de torque, ligado a um câmbio CVT.",
-    "assunto": "Mitsubishi Lancer",
-    "destaques": []
-   },
-   {
-    "texto": "E aqui vai a sinceridade: o CVT foi pensado para suavidade e economia, não para arrancada. O 0 a 100 fica em 10,7 segundos, e a máxima é de 198 por hora. Ele é confortável, mas não é esportivo como parece.",
-    "assunto": "Mitsubishi Lancer",
-    "destaques": []
-   },
-   {
-    "texto": "No consumo, a ficha técnica fala em 8,8 quilômetros por litro na cidade, com gasolina. Se você tem ou já teve um Lancer, conta aqui nos comentários quanto ele faz de verdade no seu dia a dia.",
-    "assunto": "Mitsubishi Lancer",
-    "destaques": []
-   },
-   {
-    "texto": "Onde ele brilha é na lista de equipamentos. Todas as versões já saíam com rodas de 18, sensor de chuva e de farol, piloto automático, ar-condicionado automático e freios com ABS.",
-    "assunto": "Mitsubishi Lancer",
-    "destaques": []
-   },
-   {
-    "texto": "E a GT somava sete airbags, incluindo um de joelho para o motorista, além de teto solar e bancos de couro. Em 2011, isso era coisa de carro bem mais caro.",
-    "assunto": "Mitsubishi Lancer",
-    "destaques": []
-   },
-   {
-    "texto": "O porta-malas tem pouco mais de 410 litros. É honesto, mas não impressiona para um sedã médio.",
-    "assunto": "Mitsubishi Lancer",
-    "destaques": []
-   },
-   {
-    "texto": "No lançamento, o Lancer GT custava 85 mil e 990 reais. Hoje, um GT 2011 vale cerca de 44 mil e 700 na FIPE de novembro. O 2012 fica perto de 55 mil e 500.",
-    "assunto": "Mitsubishi Lancer",
-    "destaques": [],
-    "numero": {
-     "valor": "R$ 44.731",
-     "rotulo": "Lancer GT 2011 na FIPE",
-     "comparar": {
-      "valor": "R$ 85.990",
-      "rotulo": "no lançamento"
-     }
-    }
-   },
-   {
-    "texto": "Ou seja: menos que muito hatch popular usado. Na minha opinião, comprando um bem conservado e com as revisões do câmbio em dia, é muito carro pelo preço.",
-    "assunto": "Mitsubishi Lancer",
-    "destaques": []
-   },
-   {
-    "texto": "O segundo da lista é o SUV que mudou a imagem de uma marca inteira aqui no Brasil.",
+    "texto": "E a gente começa com o SUV que mudou a imagem de uma marca inteira aqui no Brasil.",
     "assunto": "Kia Sportage",
     "destaques": [],
     "capitulo": "Kia Sportage: o SUV que mudou a Kia",
@@ -130,7 +58,8 @@
      "potencia": "166 cv",
      "consumo": "8,2 km/l cidade",
      "preco": "FIPE nov/2026: R$ 60.043"
-    }
+    },
+    "regravar": true
    },
    {
     "texto": "A terceira geração do Kia Sportage chegou em 2010 e foi um salto enorme em relação à anterior. Saiu aquele visual quadradão e entrou um SUV baixo, largo, com cara de carro bem mais caro.",
@@ -172,7 +101,7 @@
     }
    },
    {
-    "texto": "O terceiro carro é para quem é mais esperto na hora de escolher marca.",
+    "texto": "O segundo carro é para quem é mais esperto na hora de escolher marca.",
     "assunto": "Volvo S60",
     "destaques": [],
     "capitulo": "Volvo S60 T5: o rival dos alemães",
@@ -184,7 +113,8 @@
      "potencia": "245 cv",
      "consumo": "",
      "preco": "FIPE dez/2026: R$ 77.509"
-    }
+    },
+    "regravar": true
    },
    {
     "texto": "O Volvo S60 nunca teve o mesmo apelo de um BMW Série 3 ou de um Audi A4. Só que isso sempre foi uma vantagem para quem compra usado: ele entrega o mesmo nível, e às vezes mais, por menos.",
@@ -293,7 +223,7 @@
     "destaques": []
    },
    {
-    "texto": "O quinto carro é uma carroceria que quase sumiu do Brasil. E é uma pena.",
+    "texto": "O quarto carro é uma carroceria que quase sumiu do Brasil. E é uma pena.",
     "assunto": "Volvo V60",
     "destaques": [],
     "capitulo": "Volvo V60: a perua que o Brasil esqueceu",
@@ -305,7 +235,8 @@
      "potencia": "240 cv",
      "consumo": "",
      "preco": "FIPE out/2026: R$ 63.845"
-    }
+    },
+    "regravar": true
    },
    {
     "texto": "A Volvo V60 é a perua do S60. Mesma frente, mesmo interior, mesma segurança, só que com uma traseira mais comprida e muito mais versátil.",
@@ -346,7 +277,7 @@
     "destaques": []
    },
    {
-    "texto": "O sexto da lista é um dos meus favoritos. Um carro que ficou esquecido no mercado de usados, e que agora começa a ser redescoberto.",
+    "texto": "O quinto da lista é um dos meus favoritos. Um carro que ficou esquecido no mercado de usados, e que agora começa a ser redescoberto.",
     "assunto": "Citroën DS5",
     "destaques": [],
     "capitulo": "Citroën DS5: o carro que parece um avião",
@@ -358,7 +289,8 @@
      "potencia": "165 cv",
      "consumo": "",
      "preco": "FIPE out/2026: R$ 60.678"
-    }
+    },
+    "regravar": true
    },
    {
     "texto": "O Citroën DS5 chegou ao Brasil no fim de 2012, em versão única, por 124 mil e 900 reais. A ideia era brigar com os alemães usando uma arma diferente: o design.",
@@ -409,7 +341,7 @@
     "destaques": []
    },
    {
-    "texto": "O sétimo carro dispensa apresentação. Querendo ou não, todo mundo já quis um.",
+    "texto": "O sexto carro dispensa apresentação. Querendo ou não, todo mundo já quis um.",
     "assunto": "Ford Fusion",
     "destaques": [],
     "capitulo": "Ford Fusion Titanium AWD: o sedã que virou desejo",
@@ -421,7 +353,8 @@
      "potencia": "240 cv",
      "consumo": "8,1 km/l cidade",
      "preco": "FIPE nov/2026: R$ 69.878"
-    }
+    },
+    "regravar": true
    },
    {
     "texto": "A geração que estreou no Brasil em 2013 mudou tudo no Fusion. Frente nova, faróis afilados e uma carroceria comprida, com 4,87 metros. Até hoje parece mais novo do que é.",
@@ -604,14 +537,15 @@
     "destaques": []
    },
    {
-    "texto": "E agora eu quero saber de você: qual desses nove você levaria para a garagem? E qual carro de luxo barato ficou de fora da lista? Deixa aqui nos comentários, e compartilha esse vídeo com aquele amigo que vive olhando classificado.",
-    "assunto": "Mitsubishi Lancer",
-    "destaques": []
+    "texto": "E agora eu quero saber de você: qual desses oito você levaria para a garagem? E qual carro de luxo barato ficou de fora da lista? Deixa aqui nos comentários, e compartilha esse vídeo com aquele amigo que vive olhando classificado.",
+    "assunto": "Volvo S60",
+    "destaques": [],
+    "regravar": true
    }
   ],
   "post": {
-   "titulo_yt": "9 CARROS DE LUXO que qualquer CLT pode comprar em 2026 (mais BARATOS que um COROLLA usado)",
-   "legenda": "Mitsubishi Lancer GT, Kia Sportage, Volvo S60 T5, BMW 118i, Volvo V60, Citroën DS5, Ford Fusion Titanium AWD, Peugeot 308 CC e Mercedes CLA 200: nove carros de luxo usados que hoje valem menos que um Corolla 2020 na Tabela FIPE. Preço de quando eram zero, quanto valem hoje, motor, equipamentos e o que conferir antes de comprar.\n\nQual desses você levaria? Conta nos comentários!",
+   "titulo_yt": "8 CARROS DE LUXO que qualquer CLT pode comprar em 2026 (mais BARATOS que um COROLLA usado)",
+   "legenda": "Kia Sportage, Volvo S60 T5, BMW 118i, Volvo V60, Citroën DS5, Ford Fusion Titanium AWD, Peugeot 308 CC e Mercedes CLA 200: oito carros de luxo usados que hoje valem menos que um Corolla 2020 na Tabela FIPE. Preço de quando eram zero, quanto valem hoje, motor, equipamentos e o que conferir antes de comprar.\n\nQual desses você levaria? Conta nos comentários!",
    "hashtags": [
     "carrosdeluxo",
     "carrosusados",
@@ -624,7 +558,7 @@
     "fusion",
     "seminovos"
    ],
-   "comentario": "Qual desses 9 você levaria para a garagem? E qual ficou de fora? 👇",
+   "comentario": "Qual desses 8 você levaria para a garagem? E qual ficou de fora? 👇",
    "fontes": [
     "veiculos.fipe.org.br",
     "valorfinal.com.br",
@@ -641,11 +575,11 @@
    ],
    "titulos": [
     {
-     "titulo": "9 CARROS DE LUXO que qualquer CLT pode comprar em 2026 (mais BARATOS que um COROLLA usado)",
+     "titulo": "8 CARROS DE LUXO que qualquer CLT pode comprar em 2026 (mais BARATOS que um COROLLA usado)",
      "estrategia": "curiosidade"
     },
     {
-     "titulo": "9 NAVES DE LUXO mais baratas que um COROLLA usado",
+     "titulo": "8 NAVES DE LUXO mais baratas que um COROLLA usado",
      "estrategia": "emoção"
     },
     {
@@ -664,9 +598,10 @@
     "destaque": "COROLLA"
    },
    {
-    "texto": "9 NAVES BARATAS",
+    "texto": "8 NAVES BARATAS",
     "destaque": "BARATAS"
    }
-  ]
+  ],
+  "voz_base": "narrado-mxwjfxrtdy2g"
  }
 }

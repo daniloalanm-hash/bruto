@@ -193,6 +193,7 @@
             <button id="tpAvanca" class="btn small" type="button">Próxima frase ↓</button>
             <span class="muted small">Teclado: ↑ / ↓. Ou clique em qualquer palavra.</span>
           </div>
+          <div class="aviso-regravar" id="avisoRegravar" hidden></div>
           <div class="teleprompter" id="teleprompter"></div>
           <ul class="dicas muted small">
             <li>Celular costuma captar melhor que headset. Fale um pouco acima do tom normal.</li>
@@ -322,6 +323,13 @@
                 </div>
                 <p id="statusPropria" class="muted small"></p>
                 <ul id="listaProprias" class="lista-proprias"></ul>
+              </div>
+            </details>
+            <details class="box" id="boxRevisar" open hidden>
+              <summary>Revisar vídeos por carro <span id="revResumo" class="muted small"></span></summary>
+              <div class="box-body">
+                <p class="muted small">Cada linha é um vídeo baixado (4 momentos dele). Se não for o carro certo — outra geração, outra versão, outra carroceria — clique em “Não é este carro”: ele sai deste vídeo no próximo “Aplicar ajustes” e nunca mais entra em nenhum outro.</p>
+                <div id="revisar"></div>
               </div>
             </details>
             <p class="muted small">Imagens de cada tópico, na ordem em que aparecem. Clique numa para trocar; arraste para reordenar.</p>

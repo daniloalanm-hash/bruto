@@ -309,6 +309,22 @@ BIB_BLOQUEIO = set((ler(os.path.join(os.path.dirname(os.path.abspath(__file__)),
                    .get("itens", []))
 
 
+def carregar_bloqueio():
+    """Junta ao bloqueio do repositório o que o Danilo tirou na tela ("Não é este carro": bloqueio.json na release
+    da biblioteca). Vale para a biblioteca e para a busca no Dailymotion daqui e do atalho do Mac."""
+    tmp = os.path.join(RAW, "_bib")
+    if _gh_baixar("bloqueio.json", tmp):
+        try:
+            BIB_BLOQUEIO.update((ler(os.path.join(tmp, "bloqueio.json")) or {}).get("itens") or [])
+        except Exception as e:
+            print(f"aviso: bloqueio.json da biblioteca: {e}", flush=True)
+    dm = {i for i in BIB_BLOQUEIO if re.fullmatch(r"x[a-z0-9]{4,10}", str(i))}
+    dm |= {m.group(1) for i in BIB_BLOQUEIO for m in [re.search(r"_(x[a-z0-9]{4,10})\.[a-z0-9]+$", str(i))] if m}
+    assets.DM_BLOQUEADOS.update(dm)
+    if BIB_BLOQUEIO:
+        print(f"bloqueados (nunca entram): {len(BIB_BLOQUEIO)} itens, {len(dm)} vídeos do Dailymotion", flush=True)
+
+
 def _h264_ate_1080(path):
     """Vídeo H.264 com até 1080 de altura e pixel 4:2:0? Então dá para usar sem reconverter."""
     try:
@@ -339,7 +355,8 @@ def da_biblioteca(alvos):
         jogo = it.get("jogo") or ""
         if norm(jogo) in NOMES_TRILHA:
             continue  # música de fundo: é tratada em garantir_trilha
-        if it.get("id") in BIB_BLOQUEIO or it.get("original") in BIB_BLOQUEIO:
+        dm_it = re.search(r"_(x[a-z0-9]{4,10})\.[a-z0-9]+$", str(it.get("original") or ""))
+        if it.get("id") in BIB_BLOQUEIO or it.get("original") in BIB_BLOQUEIO or (dm_it and dm_it.group(1) in BIB_BLOQUEIO):
             continue  # vídeo ruim que já entrou na biblioteca (rali no lugar do carro de rua, outra carroceria)
 
         def casa(a):
@@ -555,6 +572,8 @@ def preparar(pasta, st):
               **({"pausa": min(max(float(c["pausa"]), 0), 20)} if str(c.get("pausa") or "").replace(".", "", 1).isdigit() and float(c["pausa"]) > 0 else {})}
              for c in job["cenas"] if c.get("texto", "").strip()]
     nomes, n_trailers = jogos_necessarios(job, cenas)
+    if job.get("nicho") == "carros":
+        carregar_bloqueio()
     # a transcrição da voz não depende das imagens: começa já, em paralelo com a busca e a análise dos vídeos
     # (antes esperava tudo terminar: ~18 min a mais num vídeo longo)
     transcricao = {}
@@ -563,6 +582,14 @@ def preparar(pasta, st):
         import threading
 
         def _transcrever_ja():
+            if job.get("voz_base"):
+                try:  # gravou só as frases que mudaram: costura na gravação anterior
+                    costurada, transcricao["palavras"] = costurar_voz(pasta, job, cenas, list(nomes))
+                    job["voz"]["arquivo"] = os.path.basename(costurada)
+                except Exception as e:
+                    transcricao["erro_costura"] = str(e)
+                    print(f"ERRO: costura da voz falhou ({e})", flush=True)
+                return
             try:
                 dicas0 = ", ".join(dict.fromkeys(list(nomes) + (job.get("jogos") or [])))
                 transcricao["palavras"] = fala.transcrever(audio_limpo(os.path.join(pasta, job["voz"]["arquivo"])),
@@ -707,6 +734,9 @@ def preparar(pasta, st):
         if transcricao.get("fio"):
             transcricao["fio"].join()
         palavras = transcricao.get("palavras")
+        if transcricao.get("erro_costura"):
+            raise RuntimeError(f"Não consegui juntar as frases novas à gravação anterior: {transcricao['erro_costura']}")
+        audio = os.path.join(pasta, job["voz"]["arquivo"])
         if palavras is None:
             dicas = ", ".join(dict.fromkeys([j["nome"] for j in jogos] + (job.get("jogos") or [])))
             palavras = fala.transcrever(audio_limpo(audio), MODELO_WHISPER, dicas)
@@ -762,6 +792,145 @@ def preparar(pasta, st):
     for k, v in ESTILO_PADRAO.items():
         projeto.setdefault(k, v)
     finalizar(pasta, projeto, audio, st, 62)
+
+
+def _parecido(a, b):
+    from difflib import SequenceMatcher
+    import unicodedata
+
+    def toks(t):
+        t = unicodedata.normalize("NFD", str(t).lower())
+        return re.findall(r"[a-z0-9]+", "".join(ch for ch in t if not unicodedata.combining(ch)))
+    na, nb = toks(a), toks(b)
+    return SequenceMatcher(None, na, nb).ratio() if na and nb else 0.0
+
+
+def _cortar_janelas(dados, sr, q, palavras, janelas):
+    """Tira do áudio (bytes PCM) e das palavras os intervalos [a, b] dados; o que vem depois anda para trás."""
+    janelas = sorted(janelas)
+    pedacos, pos, saida = [], 0.0, []
+    for a, b in janelas + [(len(dados) / q / sr, None)]:
+        pedacos.append(dados[int(pos * sr) * q:int(a * sr) * q])
+        pos = b if b is not None else pos
+    def novo_t(t):
+        tira = sum(min(b, t) - a for a, b in janelas if a < t)
+        return t - tira
+    for w in palavras:
+        if any(a <= w["s"] < b for a, b in janelas):
+            continue
+        saida.append(dict(w, s=round(novo_t(w["s"]), 3), e=round(novo_t(w["e"]), 3)))
+    return b"".join(pedacos), saida
+
+
+def costurar_voz(pasta, job, cenas, nomes):
+    """Roteiro revisado depois de gravado: a gravação nova tem só as frases que mudaram ("voz_base" = release da
+    gravação anterior). 1) Da gravação anterior sai o que o roteiro novo não tem mais (capítulo removido) — senão
+    "ninguém precisa saber" do capítulo apagado roubava o "precisa saber" da abertura. 2) Cada tomada nova entra
+    logo depois do ponto em que aquele tópico foi dito: a regra "vale a última vez que a frase foi dita" escolhe a
+    nova e a ordem fica certa. Devolve (áudio costurado, palavras com tempo); o resto segue como gravação normal."""
+    import copy
+    import wave
+    base = job["voz_base"]
+    pb = os.path.join(pasta, "_base")
+    os.makedirs(pb, exist_ok=True)
+    r = subprocess.run(["gh", "release", "download", base, "-D", pb, "--clobber", "-p", "job.json", "-p", "projeto.json",
+                        "-p", "voz.part*"], capture_output=True, text=True)
+    if r.returncode != 0:
+        raise RuntimeError(f"não achei a gravação anterior ({base}): {r.stderr[-200:]}")
+    bjob, bproj = ler(os.path.join(pb, "job.json")), ler(os.path.join(pb, "projeto.json"))
+    bvoz = os.path.join(pb, bjob["voz"]["arquivo"])
+    with open(bvoz, "wb") as f:
+        for parte in sorted(x for x in os.listdir(pb) if x.startswith("voz.part")):
+            with open(os.path.join(pb, parte), "rb") as g:
+                f.write(g.read())
+    wav_b = audio_limpo(bvoz)
+    wav_n = audio_limpo(os.path.join(pasta, job["voz"]["arquivo"]))
+    with wave.open(wav_b) as a, wave.open(wav_n) as b:
+        sr, larg, can = a.getframerate(), a.getsampwidth(), a.getnchannels()
+        if (b.getframerate(), b.getsampwidth(), b.getnchannels()) != (sr, larg, can):
+            raise RuntimeError("gravações em formatos diferentes")
+        dados_a, dados_b = a.readframes(a.getnframes()), b.readframes(b.getnframes())
+    q = larg * can
+    # 1) tópicos da gravação anterior que não existem mais no roteiro novo: sai o trecho inteiro (com as tomadas
+    #    erradas no meio), de depois do último tópico que ficou até antes do próximo que ficou
+    velhas = bproj.get("cenas") or []
+    some = {i for i, c in enumerate(velhas) if max((_parecido(c.get("texto", ""), n["texto"]) for n in cenas), default=0) < 0.5}
+    mantidas = sorted((w for w in bproj["palavras"] if w.get("manter") and w.get("cena") is not None), key=lambda w: w["s"])
+    janelas, ini = [], None
+    for k, w in enumerate(mantidas):
+        if w["cena"] in some:
+            if ini is None:
+                ini = (mantidas[k - 1]["e"] + 0.05) if k else 0.0
+        elif ini is not None:
+            janelas.append((ini, w["s"] - 0.05))
+            ini = None
+    if ini is not None:
+        janelas.append((ini, len(dados_a) / q / sr))
+    base_raw = [{k: w[k] for k in ("w", "s", "e", "c") if k in w} for w in sorted(bproj["palavras"], key=lambda w: w["s"])]
+    if janelas:
+        dados_a, base_raw = _cortar_janelas(dados_a, sr, q, base_raw, janelas)
+        print(f"costura: saíram da gravação anterior {len(some)} tópicos que não estão mais no roteiro "
+              f"({sum(b - a for a, b in janelas):.0f}s em {len(janelas)} trecho(s))", flush=True)
+    # 2) cada tomada nova: tópico pelo texto (a tomada sozinha não tem a sequência do roteiro para alinhar)
+    dicas = ", ".join(dict.fromkeys(list(nomes) + (job.get("jogos") or [])))
+    novas = fala.transcrever(wav_n, MODELO_WHISPER, dicas)
+    ed_b, _ = fala.editar(copy.deepcopy(base_raw), cenas, nomes)
+    fim_cena = {}
+    for w in ed_b:
+        if w.get("manter") and w.get("cena") is not None:
+            fim_cena[w["cena"]] = max(fim_cena.get(w["cena"], 0.0), w["e"])
+    tomadas = {}
+    for w in novas:
+        t = tomadas.setdefault(w["c"], {"s": w["s"], "e": w["e"], "ws": []})
+        t["s"], t["e"] = min(t["s"], w["s"]), max(t["e"], w["e"])
+        t["ws"].append(w)
+    insercoes = []
+    for c, t in tomadas.items():
+        texto = " ".join(w["w"] for w in t["ws"])
+        notas = [_parecido(texto, x["texto"]) for x in cenas]
+        k = max(range(len(cenas)), key=lambda i: notas[i]) if cenas else 0
+        if not cenas or notas[k] < 0.4 or len(t["ws"]) < 3:
+            print(f"costura: tomada nova \"{texto[:60]}\" não casou com nenhum tópico (fica de fora)", flush=True)
+            continue
+        antes = [e for kk, e in fim_cena.items() if kk <= k]
+        ponto = (fim_cena.get(k) if k in fim_cena else (max(antes) if antes else 0.0)) + 0.05
+        insercoes.append((ponto, max(0.0, t["s"] - 0.15), t["e"] + 0.30, c, k, texto))
+    insercoes.sort()
+    silencio = b"\x00" * (int(0.45 * sr) * q)
+    pedacos, pos, desloc, palavras = [], 0.0, 0.0, []
+    base_ord = sorted(base_raw, key=lambda w: w["s"])
+    bi = 0
+    for ponto, ts, te, c, k, texto in insercoes + [(1e12, 0, 0, None, None, "")]:
+        corte = min(ponto, len(dados_a) / q / sr)
+        pedacos.append(dados_a[int(pos * sr) * q:int(corte * sr) * q])
+        while bi < len(base_ord) and base_ord[bi]["s"] < corte:
+            w = dict(base_ord[bi])
+            w["s"], w["e"] = round(w["s"] + desloc, 3), round(w["e"] + desloc, 3)
+            palavras.append(w)
+            bi += 1
+        if c is None:
+            break
+        ini = corte + desloc + 0.45
+        pedacos += [silencio, dados_b[int(ts * sr) * q:int(te * sr) * q], silencio]
+        for w in tomadas[c]["ws"]:
+            palavras.append({"w": w["w"], "s": round(ini + w["s"] - ts, 3), "e": round(ini + w["e"] - ts, 3),
+                             "c": 100000 + int(c)})
+        desloc += 0.9 + (te - ts)
+        pos = corte
+        print(f"costura: tópico {k + 1} ganhou a frase nova em {corte:.1f}s (\"{texto[:70]}\")", flush=True)
+    destino = os.path.join(pasta, "voz_costurada.wav")
+    with wave.open(destino, "wb") as o:
+        o.setnchannels(can)
+        o.setsampwidth(larg)
+        o.setframerate(sr)
+        o.writeframes(b"".join(pedacos))
+    # guardada na release: o "Aplicar ajustes" (re-render) refaz a voz a partir dela, não da gravação parcial
+    flac = os.path.join(pasta, "voz_costurada.flac")
+    ffmpeg("-i", destino, "-c:a", "flac", flac)
+    pub = publicador()
+    if pub:
+        pub(flac)
+    return flac, sorted(palavras, key=lambda w: w["s"])
 
 
 def audio_limpo(audio):
@@ -896,7 +1065,11 @@ def rerender(pasta, st):
     st.etapa("Preparando o material", 5)
     garantir_material(projeto)
     projeto["versao"] = int(projeto.get("versao", 1)) + 1
-    finalizar(pasta, projeto, os.path.join(pasta, projeto["voz"]["arquivo"]), st, 20)
+    audio = os.path.join(pasta, projeto["voz"]["arquivo"])
+    if not os.path.exists(audio) and os.environ.get("NARRADO_TAG"):  # voz costurada (frases regravadas) fica na release
+        subprocess.run(["gh", "release", "download", os.environ["NARRADO_TAG"], "-p", os.path.basename(audio), "-D", pasta,
+                        "--clobber"], capture_output=True)
+    finalizar(pasta, projeto, audio, st, 20)
 
 
 def garantir_material(projeto):

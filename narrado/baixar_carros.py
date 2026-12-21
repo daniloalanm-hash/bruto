@@ -271,12 +271,23 @@ def main():
         bloq = set(json.loads(urllib.request.urlopen(f"{RAW}/biblioteca_bloqueio.json", timeout=30).read()).get("itens", []))
     except Exception:
         bloq = set()
+    try:  # o que o Danilo tirou na tela ("Não é este carro")
+        bloq |= set(json.loads(urllib.request.urlopen(
+            "https://github.com/daniloalanm-hash/bruto/releases/download/narrado-biblioteca/bloqueio.json",
+            timeout=30).read()).get("itens", []))
+    except Exception:
+        pass
+    assets.DM_BLOQUEADOS.update(i for i in bloq if re.fullmatch(r"x[a-z0-9]{4,10}", str(i)))
+
+    def bloqueado(x):
+        vid = os.path.splitext(str(x.get("original")))[0].rsplit("_", 1)[-1]
+        return x.get("original") in bloq or x.get("id") in bloq or vid in bloq
     hd = [x for x in itens if str(x.get("original", "")).endswith(".mp4") and "_c" in str(x.get("original"))]
     for x in hd:  # bloqueado (rali no lugar do carro, outra carroceria): não conta como HD e não baixa de novo
-        if x.get("original") in bloq or x.get("id") in bloq:
+        if bloqueado(x):
             vid = os.path.splitext(str(x.get("original")))[0].rsplit("_", 1)[-1]
             assets.TENTADOS_DM.setdefault(assets.slug(x.get("jogo") or ""), set()).add(vid)
-    hd = [x for x in hd if x.get("original") not in bloq and x.get("id") not in bloq]
+    hd = [x for x in hd if not bloqueado(x)]
     n_hd = {}
     for x in hd:
         n_hd[norm(x.get("jogo"))] = n_hd.get(norm(x.get("jogo")), 0) + 1

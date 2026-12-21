@@ -220,3 +220,12 @@ audio { width: 100%; }
 .checa-gancho.tem-aviso { background: rgba(255, 170, 0, .12); border: 1px solid rgba(255, 170, 0, .45); }
 .checa-gancho.ok { background: rgba(60, 200, 120, .10); border: 1px solid rgba(60, 200, 120, .4); }
 .checa-gancho ul { margin: 6px 0 0 18px; padding: 0; }
+
+/* revisar vídeos por carro */
+.rev-jogo { margin: 10px 0 14px; display: flex; flex-direction: column; gap: 6px; }
+.rev-video { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 4px; border-radius: 8px; }
+.rev-video.fora { background: rgba(230, 33, 23, .12); }
+.rev-video.fora .tiras { opacity: .35; filter: grayscale(1); }
+.btn.perigo { border-color: #e62117; color: #ff6b63; }
+
+.aviso-regravar { margin: 6px 0 10px; padding: 10px 12px; border-radius: 10px; background: rgba(255, 212, 0, .10); border: 1px solid rgba(255, 212, 0, .35); }

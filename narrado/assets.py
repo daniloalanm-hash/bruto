@@ -568,7 +568,8 @@ def _dailymotion_carro(nome, chave, pasta, n=3, extra=False):
             continue
         for k, v in enumerate(d.get("list", [])):
             t, dur = v.get("title", ""), v.get("duration") or 0
-            if v["id"] in vistos or not carro_no_titulo(nome, t) or RUIM_CARRO.search(t) or not 20 <= dur <= 900:
+            if v["id"] in vistos or v["id"] in DM_BLOQUEADOS or not carro_no_titulo(nome, t) or RUIM_CARRO.search(t) \
+                    or not 20 <= dur <= 900:
                 continue
             pub = time.gmtime(v["created_time"]).tm_year if v.get("created_time") else None
             if not geracao_ok(nome, t, pub):
@@ -1961,8 +1962,7 @@ def banco_corrido(jogos_info, pasta_thumbs, progresso=None, ti0=0):
     if os.environ.get("NARRADO_NICHO") == "carros":
         classificar_vistas(banco)
         try:
-            conferir_modelo(banco, {j["chave"]: j["nome"] for j in jogos_info},
-                            os.path.join(os.environ.get("NARRADO_RAW") or "/tmp", "_refs"), DEBUG_MODELO)
+            conferir_modelo(banco, {j["chave"]: j["nome"] for j in jogos_info}, None, DEBUG_MODELO)
         except Exception as e:
             print(f"aviso: conferência visual do modelo falhou: {e}", flush=True)
         # foto do Commons só para carro com pouco vídeo: o nome da foto nem sempre diz a geração (o Cactus
@@ -2291,20 +2291,27 @@ def classificar_vistas(banco):
 # e com fotos do que costuma aparecer no lugar dele: outras gerações do mesmo modelo, os irmãos da mesma marca no
 # mesmo vídeo (S60 x V60) e as versões que confundem (CONFUNDE). Trecho mais parecido com o "errado" sai.
 CONFUNDE = {
-    "mitsubishi lancer": ["Mitsubishi Lancer Evolution X", "Mitsubishi Lancer Ralliart", "Mitsubishi Lancer Sportback"],
-    "volvo s60": ["Volvo V60"],
-    "volvo v60": ["Volvo S60", "Volvo XC60"],
+    "mitsubishi lancer": ["Mitsubishi Lancer Evolution X Sedan", "Mitsubishi Lancer Ralliart Sedan",
+                          "Mitsubishi Lancer Sportback Hatchback"],
+    "volvo s60": ["Volvo V60 Wagon"],
+    "volvo v60": ["Volvo S60 Sedan", "Volvo XC60 SUV"],
     "bmw 118i": ["BMW 1 Series Convertible", "BMW 1 Series Coupe"],
-    "peugeot 308 cc": ["Peugeot 308", "Peugeot 308 SW"],
-    "mercedes benz cla 200": ["Mercedes-Benz CLA Shooting Brake", "Mercedes-Benz A-Class"],
-    "citroen ds5": ["Citroën C4 Cactus", "Citroën DS4"],
-    "kia sportage": ["Kia Sorento"],
+    "peugeot 308 cc": ["Peugeot 308 Hatchback", "Peugeot 308 SW Wagon"],
+    "mercedes benz cla 200": ["Mercedes-Benz CLA-Class Shooting Brake Wagon", "Mercedes-Benz A-Class Hatchback"],
+    "citroen ds5": ["Citroen C4 Cactus SUV", "Citroen DS4 Hatchback"],
+    "kia sportage": ["Kia Sorento SUV"],
 }
-MODELO_MARGEM = 0.012   # parecido com o errado por mais que isso (cosseno, média dos 3 mais parecidos): quadro errado
+# nome do modelo como a internet (e o CLIP) conhece
+MODELO_CLIP = {"bmw 118i": "BMW 1 Series", "mercedes benz cla 200": "Mercedes-Benz CLA-Class",
+               "peugeot 308 cc": "Peugeot 308 CC", "citroen ds5": "Citroen DS5"}
+CARROCERIAS = ["Sedan", "Wagon", "Hatchback", "SUV", "Convertible", "Coupe"]
+MODELO_LIMITE = 0.60    # quadro errado: soma das classes "erradas" acima disso
 MODELO_QUADROS = 5      # quadros conferidos por trecho
 DEBUG_MODELO = None     # pasta: grava modelo_debug.jpg/.json (teste e preparar)
-_REFS = {}              # nome -> (embeddings certos, embeddings errados, rótulos errados)
 VISTAS_JULGADAS = {"frente", "traseira", "exterior", "estrada", "rodas"}
+_CLIP_CARROS = []
+_CARROCERIA = {}        # nome -> carroceria detectada
+_LINHAS_DEBUG = []
 
 
 def _norm_nome(n):
@@ -2313,97 +2320,26 @@ def _norm_nome(n):
     return " ".join(re.findall(r"[a-z0-9]+", "".join(c for c in t if not unicodedata.combining(c))))
 
 
-def _commons_fotos(busca, pasta, filtro, n=8, largura=448):
-    """Fotos pequenas do Commons (só para comparar, não vão ao ar) cujo título passa no filtro(titulo, sobre)."""
-    import hashlib
-    import json as _json
-    import urllib.parse
-    import urllib.request
-    q = urllib.parse.urlencode({
-        "action": "query", "format": "json", "generator": "search", "gsrsearch": f"{busca} filetype:bitmap",
-        "gsrnamespace": 6, "gsrlimit": 50, "prop": "imageinfo", "iiprop": "url|size|mime|extmetadata",
-        "iiurlwidth": largura})
-    req = urllib.request.Request(f"https://commons.wikimedia.org/w/api.php?{q}", headers={"User-Agent": COMMONS_UA})
-    with urllib.request.urlopen(req, timeout=30) as r:
-        d = _json.loads(r.read())
-    out = []
-    pags = sorted((d.get("query") or {}).get("pages", {}).values(), key=lambda p: p.get("index", 99))
-    os.makedirs(pasta, exist_ok=True)
-    for p in pags:
-        ii = (p.get("imageinfo") or [{}])[0]
-        titulo = p.get("title", "")
-        if not ii or ii.get("mime") not in ("image/jpeg", "image/png", "image/webp") or _RUIM_COMMONS.search(titulo):
-            continue
-        if _CORRIDA_COMMONS.search(titulo) or re.search(r"interior|cockpit|dashboard|engine|motor|badge|emblem|"
-                                                         r"wheel|rim|detail|seat|trunk|kofferraum|innenraum", titulo, re.I):
-            continue  # referência é o carro inteiro por fora
-        meta = ii.get("extmetadata") or {}
-        sobre = re.sub(r"<[^>]+>", " ", " ".join(str((meta.get(k) or {}).get("value", ""))
-                                                 for k in ("ImageDescription", "ObjectName")))
-        if not filtro(titulo, sobre):
-            continue
-        url = ii.get("thumburl") or ii.get("url")
-        destino = os.path.join(pasta, "ref_" + hashlib.sha1(url.encode()).hexdigest()[:10] + ".jpg")
-        try:
-            if not os.path.exists(destino):
-                req = urllib.request.Request(url, headers={"User-Agent": COMMONS_UA})
-                with urllib.request.urlopen(req, timeout=40) as r, open(destino, "wb") as f:
-                    f.write(r.read())
-        except Exception:
-            continue
-        out.append((destino, titulo))
-        if len(out) >= n:
-            break
-    return out
-
-
-def _anos(t):
-    return {int(x) for x in re.findall(r"\b(19[5-9]\d|20[0-4]\d)\b", str(t))}
-
-
-def referencias_carro(nome, pasta, irmaos=()):
-    """(fotos do carro certo, fotos do que aparece no lugar dele [(arquivo, rótulo)])."""
-    faixa = ANOS_CARRO.get(nome)
-    certas, erradas = [], []
-    nome_busca = re.sub(r"\b(200|118i)\b", lambda m: {"200": "", "118i": "1 Series"}[m.group(1)], nome).strip()
-
-    def do_modelo(titulo, sobre):
-        return carro_no_titulo(nome, titulo) or carro_no_titulo(nome_busca, titulo)
-
-    def certa(titulo, sobre):
-        if not do_modelo(titulo, sobre):
-            return False
-        if faixa and not geracao_ok(nome, _sem_datas(f"{titulo} {sobre}")):
-            return False
-        return not (faixa and _so_ano_de_virada(nome, titulo, sobre))
-
-    def outra_geracao(titulo, sobre):
-        if not do_modelo(titulo, sobre) or not faixa:
-            return False
-        anos = _anos(titulo)  # só o ano do nome do arquivo: a descrição fala de outras gerações à toa
-        return bool(anos) and all(a < faixa[0] - 1 or a > faixa[1] + 1 for a in anos)
-    for busca in dict.fromkeys([nome, nome_busca]):
-        try:
-            certas += [a for a, _ in _commons_fotos(busca, pasta, certa, n=10 - len(certas))]
-            erradas += [(a, f"outra geração ({t[5:40]})") for a, t in _commons_fotos(busca, pasta, outra_geracao, n=8)]
-        except Exception as e:
-            print(f"aviso: referências do Commons de {busca}: {e}", flush=True)
-        if len(certas) >= 6:
-            break
-    for outro in list(CONFUNDE.get(_norm_nome(nome), [])) + list(irmaos):
-        try:
-            erradas += [(a, outro) for a, _ in _commons_fotos(
-                outro, pasta, lambda t, s, o=outro: carro_no_titulo(o, t) and not do_modelo(t, s), n=5)]
-        except Exception as e:
-            print(f"aviso: referências do Commons de {outro}: {e}", flush=True)
-    print(f"conferência visual {nome}: {len(certas)} fotos do carro certo, {len(erradas)} do que confunde "
-          f"({sorted({r for _, r in erradas})})", flush=True)
-    return certas, erradas
+def _carregar_clip_carros():
+    """CLIP treinado no LAION-2B: reconhece marca, modelo, ano e carroceria muito melhor que o CLIP da OpenAI
+    (classificação de modelos de carro sem treino: ~90% contra ~60%). Só a conferência do modelo usa."""
+    if _CLIP_CARROS:
+        return _CLIP_CARROS[0]
+    base = _carregar_clip()  # garante torch/open_clip instalados
+    try:
+        import open_clip
+        import torch
+        modelo, _, prep = open_clip.create_model_and_transforms("ViT-B-16", pretrained="laion2b_s34b_b88k")
+        _CLIP_CARROS.append((modelo.eval(), prep, open_clip.get_tokenizer("ViT-B-16"), torch))
+    except Exception as e:
+        print(f"aviso: CLIP de carros não carregou ({e})", flush=True)
+        _CLIP_CARROS.append(None if not base else None)
+    return _CLIP_CARROS[0]
 
 
 def _embutir(clip, arquivos):
     from PIL import Image
-    modelo, prep, torch = clip[0], clip[1], clip[4]
+    modelo, prep, _, torch = clip
     saida = []
     for i in range(0, len(arquivos), 32):
         imgs = []
@@ -2428,62 +2364,100 @@ def _embutir(clip, arquivos):
     return saida
 
 
-def conferir_modelo(banco, nomes_por_chave, pasta_refs, debug_dir=None):
-    """Tira do banco os trechos de vídeo que mostram outro carro (outra geração, outra carroceria, versão de rali).
-    Vídeo em que a maioria dos trechos de exterior é de outro carro sai inteiro (o interior dele também)."""
-    clip = _carregar_clip()
+def _textos(clip, frases):
+    modelo, _, tok, torch = clip
+    with torch.no_grad():
+        t = modelo.encode_text(tok(frases))
+    return t / t.norm(dim=-1, keepdim=True)
+
+
+def _classes_do_carro(nome, carroceria, irmaos):
+    """(frases, é_certa[]) no formato "a photo of a 2012 Volvo V60 Wagon." (como os bancos de carros rotulam)."""
+    faixa = ANOS_CARRO.get(nome) or (2010, 2014)
+    a, b = faixa
+    m = (a + b) // 2
+    chave = _norm_nome(nome)
+    mod = MODELO_CLIP.get(chave, nome)
+    frases, certa = [], []
+
+    def add(f, ok):
+        frases.append(f"a photo of a {f}.")
+        certa.append(ok)
+    for y in sorted({a, m, b}):
+        add(f"{y} {mod} {carroceria}", True)
+    for y in (a - 9, a - 5):          # geração anterior
+        if y >= 1985:
+            add(f"{y} {mod} {carroceria}", False)
+    for y in (b + 4, b + 8):          # geração seguinte
+        if y <= 2027:
+            add(f"{y} {mod} {carroceria}", False)
+    for c in CARROCERIAS:              # outra carroceria do mesmo nome
+        if c != carroceria:
+            add(f"{m} {mod} {c}", False)
+    for o in CONFUNDE.get(chave, []) + list(irmaos):
+        add(f"{m} {o}", False)
+    return frases, certa
+
+
+def conferir_modelo(banco, nomes_por_chave, pasta_refs=None, debug_dir=None):
+    """Tira do banco os trechos que mostram outro carro (outra geração, outra carroceria, versão de rali, o irmão
+    da mesma marca). Cada quadro de exterior é classificado (CLIP de carros, sem treino) entre o carro certo —
+    ano da ficha + carroceria — e o que costuma aparecer no lugar dele. Vídeo com a maioria dos trechos errados
+    sai inteiro (o interior dele também)."""
+    clip = _carregar_clip_carros()
     if not clip:
-        print("ALERTA: sem CLIP, a conferência visual do modelo não rodou", flush=True)
+        print("ALERTA: sem o CLIP de carros, a conferência visual do modelo não rodou", flush=True)
         return
-    torch = clip[4]
+    torch = clip[3]
     todos = list(ANOS_CARRO) or list(nomes_por_chave.values())
-    linhas_debug = []
     for chave, nome in nomes_por_chave.items():
         trechos = [(k, m) for k, m in banco.items() if m.get("jogo") == chave and m.get("tipo") == "v" and m.get("quadros")]
-        if not trechos:
-            continue
-        if nome not in _REFS:
-            marca = _norm_nome(nome).split()[:1]
-            irmaos = [o for o in todos if o != nome and _norm_nome(o).split()[:1] == marca]
-            certas, erradas = referencias_carro(nome, os.path.join(pasta_refs, chave), irmaos)
-            ec = [e for e in _embutir(clip, certas) if e is not None]
-            ee = [(e, r) for e, (_, r) in zip(_embutir(clip, [a for a, _ in erradas]), erradas) if e is not None]
-            _REFS[nome] = (torch.stack(ec) if len(ec) >= 3 else None,
-                           torch.stack([e for e, _ in ee]) if ee else None, [r for _, r in ee])
-        ref_c, ref_e, rot_e = _REFS[nome]
-        if ref_c is None or ref_e is None:
-            print(f"conferência visual {nome}: poucas fotos de referência — não conferido", flush=True)
-            continue
         julgar = [(k, m) for k, m in trechos if m.get("vista") in VISTAS_JULGADAS]
+        if not julgar:
+            continue
         quadros = []
         for k, m in julgar:
             qs = m["quadros"]
             passo = max(1, len(qs) // MODELO_QUADROS)
             quadros += [(k, q[1]) for q in qs[::passo][:MODELO_QUADROS]]
         embs = _embutir(clip, [a for _, a in quadros])
+        validos = [(k, a, e) for (k, a), e in zip(quadros, embs) if e is not None]
+        if not validos:
+            continue
+        E = torch.stack([e for _, _, e in validos])
+        mod = MODELO_CLIP.get(_norm_nome(nome), nome)
+        if nome not in _CARROCERIA:
+            # carroceria do carro: a mais votada nos quadros deste carro (a maioria do material é do carro certo)
+            tb = _textos(clip, [f"a photo of a {mod} {c}." for c in CARROCERIAS])
+            votos = (100.0 * E @ tb.T).softmax(dim=-1).mean(dim=0).tolist()
+            _CARROCERIA[nome] = CARROCERIAS[max(range(len(votos)), key=lambda i: votos[i])]
+            print(f"conferência visual {nome}: carroceria {_CARROCERIA[nome]} "
+                  f"({', '.join(f'{c} {v:.2f}' for c, v in zip(CARROCERIAS, votos))})", flush=True)
+        marca = _norm_nome(nome).split()[:1]
+        irmaos = []
+        for o in todos:
+            if o != nome and _norm_nome(o).split()[:1] == marca:
+                irmaos.append(f"{MODELO_CLIP.get(_norm_nome(o), o)} {_CARROCERIA.get(o, '')}".strip())
+        frases, certa = _classes_do_carro(nome, _CARROCERIA[nome], irmaos)
+        T = _textos(clip, frases)
+        P = (100.0 * E @ T.T).softmax(dim=-1)
+        errada = torch.tensor([0.0 if c else 1.0 for c in certa])
+        p_err = (P * errada).sum(dim=-1).tolist()
+        top = P.argmax(dim=-1).tolist()
         por_trecho = {}
-        for (k, arq), e in zip(quadros, embs):
-            if e is None:
-                continue
-            sc = (ref_c @ e).topk(min(3, len(ref_c))).values.mean().item()
-            se_all = ref_e @ e
-            top = se_all.topk(min(3, len(se_all)))
-            se = top.values.mean().item()
-            quem = rot_e[top.indices[0].item()]
-            por_trecho.setdefault(k, []).append((sc, se, quem, arq))
-        por_arquivo = {}
-        fora = set()
+        for (k, arq, _), pe, tp in zip(validos, p_err, top):
+            por_trecho.setdefault(k, []).append((pe, frases[tp][13:-1], arq))
+        fora, por_arquivo = set(), {}
         for k, notas in por_trecho.items():
-            errados = [n for n in notas if n[1] - n[0] > MODELO_MARGEM]
-            ruim = len(errados) * 2 >= len(notas)
-            arq = banco[k]["arquivo"]
-            por_arquivo.setdefault(arq, []).append(ruim)
+            ruins = [n for n in notas if n[0] >= MODELO_LIMITE]
+            ruim = len(notas) >= 2 and len(ruins) * 2 > len(notas) or len(notas) == 1 and notas[0][0] >= 0.8
+            por_arquivo.setdefault(banco[k]["arquivo"], []).append(ruim)
             if ruim:
                 fora.add(k)
             if debug_dir:
-                meio = notas[len(notas) // 2]
-                linhas_debug.append((nome, k, meio[3], ruim, sum(n[0] for n in notas) / len(notas),
-                                     sum(n[1] for n in notas) / len(notas), errados[0][2] if errados else ""))
+                pm = sum(n[0] for n in notas) / len(notas)
+                quem = max(set(n[1] for n in notas), key=[n[1] for n in notas].count)
+                _LINHAS_DEBUG.append((nome, k, notas[len(notas) // 2][2], ruim, pm, quem))
         for arq, vs in por_arquivo.items():
             if len(vs) >= 3 and sum(vs) / len(vs) >= 0.6:
                 antes = len(fora)
@@ -2496,9 +2470,9 @@ def conferir_modelo(banco, nomes_por_chave, pasta_refs, debug_dir=None):
                 print(f"trecho fora (outro carro no lugar do {nome}): {m['arquivo']} t={m['t']:.1f}", flush=True)
         print(f"conferência visual {nome}: {len(fora)} de {len(trechos)} trechos fora "
               f"({len(julgar)} de exterior conferidos)", flush=True)
-    if debug_dir and linhas_debug:
+    if debug_dir and _LINHAS_DEBUG:
         try:
-            _folha_modelo(linhas_debug, debug_dir)
+            _folha_modelo(_LINHAS_DEBUG, debug_dir)
         except Exception as e:
             print(f"aviso: folha da conferência visual: {e}", flush=True)
 
@@ -2506,22 +2480,22 @@ def conferir_modelo(banco, nomes_por_chave, pasta_refs, debug_dir=None):
 def _folha_modelo(linhas, pasta):
     from PIL import Image, ImageDraw
     tw, th, col = 240, 135, 12
-    linhas = linhas[:1200]
+    linhas = linhas[:1500]
     folha = Image.new("RGB", (col * tw, max(1, (len(linhas) + col - 1) // col) * th), (0, 0, 0))
-    for i, (nome, k, arq, ruim, sc, se, quem) in enumerate(linhas):
+    for i, (nome, k, arq, ruim, pe, quem) in enumerate(linhas):
         try:
             im = Image.open(arq).convert("RGB").resize((tw, th))
         except Exception:
             continue
         dr = ImageDraw.Draw(im)
         dr.rectangle([0, 0, tw, 26], fill=(200, 20, 20) if ruim else (0, 0, 0))
-        dr.text((2, 1), f"{nome[:22]} {'FORA' if ruim else 'ok'}", fill="white")
-        dr.text((2, 13), f"c{sc:.3f} e{se:.3f} {quem[:18]}", fill="yellow")
+        dr.text((2, 1), f"{k[:24]} {'FORA' if ruim else 'ok'} {pe:.2f}", fill="white")
+        dr.text((2, 13), quem[:38], fill="yellow")
         folha.paste(im, ((i % col) * tw, (i // col) * th))
     folha.save(os.path.join(pasta, "modelo_debug.jpg"), quality=78)
     with open(os.path.join(pasta, "modelo_debug.json"), "w", encoding="utf-8") as f:
-        json.dump([{"carro": n, "id": k, "fora": r, "certo": round(a, 4), "errado": round(b, 4), "parece": q}
-                   for n, k, _, r, a, b, q in linhas], f, ensure_ascii=False)
+        json.dump([{"carro": n, "id": k, "fora": r, "p_errado": round(p, 3), "parece": q}
+                   for n, k, _, r, p, q in linhas], f, ensure_ascii=False)
 
 
 def _folha_debug(debug, pasta):
@@ -2582,7 +2556,7 @@ def sprite(banco, pasta_raw, destino, col=10, tw=108, th=192):
             folha.paste(im.convert("RGB").resize((tw, th)), ((k % col) * tw, (k // col) * th))
         m["sprite"] = k
     folha.save(destino, quality=80)
-    return {"colunas": col, "largura": tw, "altura": th}
+    return {"colunas": col, "largura": tw, "altura": th, "linhas": linhas}
 
 
 # ---------------------------------------------------------------- Wikimedia Commons (licença livre)

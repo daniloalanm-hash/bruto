@@ -381,6 +381,45 @@ def _delogo(src, marca):
     return f"delogo=x={x}:y={y}:w={bw}:h={bh}," if bw > 4 and bh > 4 else ""
 
 
+ZOOM_LOGO_MAX = 1.30
+
+
+def _sem_logo(r, marca, folga=0.012):
+    """Recorte [x, y, w, h] (frações) dentro de r, com a mesma proporção, que deixa a logo (marca) de fora com o
+    menor zoom possível. r se não houver logo dentro dele; None se precisar de mais que ZOOM_LOGO_MAX."""
+    if not marca:
+        return r
+    if marca[2] * marca[3] > 0.06 or marca[2] > 0.26 or marca[3] > 0.30:
+        return r  # "logo" de 1/3 da tela é parte parada da imagem (céu, parede), não marca d'água: nem borra
+    rx, ry, rw, rh = r
+    mx, my, mw, mh = marca
+    if mx >= rx + rw or mx + mw <= rx or my >= ry + rh or my + mh <= ry:
+        return r
+    opcoes = []
+    cx, cy = mx + mw / 2, my + mh / 2
+    no_alto = cy < ry + rh / 2
+    na_esq = cx < rx + rw / 2
+    # tira pela lateral: logo à esquerda -> começa depois dela; à direita -> termina antes dela
+    nova_w = (rx + rw) - (mx + mw + folga) if na_esq else (mx - folga) - rx
+    if nova_w > 0:
+        z = rw / nova_w
+        nh = rh / z
+        x = (mx + mw + folga) if na_esq else rx
+        y = (ry + rh - nh) if no_alto else ry
+        opcoes.append((z, [x, y, nova_w, nh]))
+    nova_h = (ry + rh) - (my + mh + folga) if no_alto else (my - folga) - ry
+    if nova_h > 0:
+        z = rh / nova_h
+        nw = rw / z
+        y = (my + mh + folga) if no_alto else ry
+        x = (rx + rw - nw) if na_esq else rx
+        opcoes.append((z, [x, y, nw, nova_h]))
+    if not opcoes:
+        return None
+    z, c = min(opcoes, key=lambda o: o[0])
+    return [round(v, 4) for v in c] if z <= ZOOM_LOGO_MAX else None
+
+
 def seg_corrido(src, t0, dur, out, fade_in=False, fade_out=False, marca=None, area=None):
     """Trecho do trailer tocando direto (sem zoom nem efeito), com mergulho no preto na troca de jogo."""
     t0 = _inicio_seguro(src, t0, dur)
@@ -390,12 +429,20 @@ def seg_corrido(src, t0, dur, out, fade_in=False, fade_out=False, marca=None, ar
     c = area_do_trecho(src, t0, dur)
     if area and (not c or area[2] < c[2] - 0.02):
         c = area
+    # logo de site no canto: em vez de borrar (o delogo deixava uma mancha listrada), aproxima a imagem só o
+    # bastante para a logo ficar de fora; logo grande demais para isso (> 30% de zoom) ainda é borrada
+    r = _sem_logo(c or [0.0, 0.0, 1.0, 1.0], marca)
+    borrar = ""
+    if r is None:
+        borrar = _delogo(src, marca)
+    else:
+        c = r
     if c and (c[2] < 0.985 or c[3] < 0.985):
         x, y, w, h = c
         pre = f"crop=trunc(iw*{w:.4f}/2)*2:trunc(ih*{h:.4f}/2)*2:trunc(iw*{x:.4f}):trunc(ih*{y:.4f}),"
     else:
         pre = ""
-    pre = _delogo(src, marca) + pre
+    pre = borrar + pre
     fx = ""
     if fade_in:
         fx += f",fade=t=in:st=0:d={FADE_CAP:.2f}"

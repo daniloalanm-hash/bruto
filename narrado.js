@@ -1317,9 +1317,33 @@ function tpIrFrase(delta) {
   tp.posVoz = tp.pos;
   atualizarTp(true);
 }
+// roteiro revisado depois de gravado (narrado/roteiros/<id>.json com "voz_base" e "regravar"): grava só as frases
+// que mudaram; o servidor costura na gravação anterior, no lugar certo
+function soRegravar() {
+  const r = state.roteiro;
+  return !!(r.voz_base && r.cenas.some((c) => c.regravar) && !r.gravar_tudo);
+}
+function renderAvisoRegravar() {
+  const r = state.roteiro, box = $('#avisoRegravar');
+  if (!box) return;
+  const n = r.cenas.filter((c) => c.regravar).length;
+  if (!r.voz_base || !n) { box.hidden = true; return; }
+  box.hidden = false;
+  box.replaceChildren(
+    h('strong', {}, soRegravar() ? `Grave só os ${n} trechos abaixo.` : 'Gravando o roteiro inteiro.'),
+    ' ',
+    h('span', { class: 'muted small' }, soRegravar()
+      ? 'O resto da sua gravação anterior continua valendo: o Bruto encaixa estas frases no lugar certo.'
+      : 'A gravação anterior não será usada.'),
+    ' ',
+    h('button', { class: 'btn small', onclick: () => { r.gravar_tudo = !r.gravar_tudo; renderTeleprompter(); } },
+      soRegravar() ? 'Prefiro gravar tudo de novo' : 'Voltar a gravar só as frases novas'));
+}
 function renderTeleprompter() {
   tp.palavras = []; tp.frases = []; tp.pos = 0;
-  const paragrafos = state.roteiro.cenas.filter((c) => c.texto.trim()).map((c) => {
+  renderAvisoRegravar();
+  const so = soRegravar();
+  const paragrafos = state.roteiro.cenas.filter((c) => c.texto.trim() && (!so || c.regravar)).map((c) => {
     const p = h('p');
     for (const frase of c.texto.trim().split(/(?<=[.!?…])\s+/)) {
       const fi = tp.frases.length;
@@ -1516,6 +1540,7 @@ function montarJob() {
       steam: state.materia.steam || steamIds(state.materia.texto) } : null,
     links_video: r.links || [],
     voz: modo === 'ia' ? { modo, voz_ia: $('#vozIa').value } : { modo, arquivo: state.voz.nome },
+    ...(modo !== 'ia' && soRegravar() ? { voz_base: r.voz_base } : {}),
   };
 }
 function podeGerar() {
@@ -1890,6 +1915,8 @@ async function carregarProjeto() {
     state.projeto = await api(`/api/status?tag=${encodeURIComponent(state.tag)}&projeto=1`);
   } catch (e) { toast(`Não consegui abrir o projeto para ajustes: ${e.message}`, 'warn', 7000); return; }
   const p = state.projeto;
+  if (p.sprite && !p.sprite.linhas) p.sprite.linhas = Math.ceil(Object.keys(p.banco).length / p.sprite.colunas);
+  state.foraArq = new Map(); // vídeos marcados como "não é este carro" (saem e são bloqueados no Aplicar)
   registrarRitmo(p);
   const info = [`${fmtT(p.duracao || 0)} min${(p.duracao || 0) < MONETIZA ? ' ⚠️ abaixo de 1 min (não monetiza no TikTok)' : ''}`, `versão ${p.versao}`];
   if (p.voz?.modo === 'gravada') info.push(p.voz.reducao_aplicada ? `redução de ruído ligada (fundo ${p.voz.ruido_db} dB)` : 'gravação limpa, sem redução de ruído');
@@ -1930,8 +1957,66 @@ async function carregarProjeto() {
   renderTomadas();
   renderBlocosLegenda();
   renderCenas();
+  renderRevisar();
   renderPost();
   renderLinhaTempo();
+}
+
+/* revisar os vídeos de cada carro/jogo: o que não for o modelo certo sai e nunca mais entra */
+function renderRevisar() {
+  const p = state.projeto;
+  const box = $('#revisar');
+  if (!box) return;
+  const porJogo = new Map();
+  for (const [id, m] of Object.entries(p.banco)) {
+    if (m.tipo !== 'v' || !m.arquivo || ['proprio', 'materia', 'cartao', 'commons'].includes(m.jogo)) continue;
+    if (!porJogo.has(m.jogo)) porJogo.set(m.jogo, new Map());
+    const arqs = porJogo.get(m.jogo);
+    if (!arqs.has(m.arquivo)) arqs.set(m.arquivo, []);
+    arqs.get(m.arquivo).push(id);
+  }
+  $('#boxRevisar').hidden = !porJogo.size;
+  const nFora = state.foraArq.size;
+  $('#revResumo').textContent = nFora ? `· ${nFora} vídeo${nFora > 1 ? 's' : ''} para tirar` : '';
+  box.replaceChildren(...[...porJogo.entries()].map(([jogo, arqs]) => h('div', { class: 'rev-jogo' },
+    h('b', {}, `${nomeJogo(jogo)} · ${arqs.size} vídeo${arqs.size > 1 ? 's' : ''}`),
+    ...[...arqs.entries()].map(([arq, ids]) => {
+      ids.sort((a, b) => (p.banco[a].t || 0) - (p.banco[b].t || 0));
+      const amostra = ids.length <= 4 ? ids : [0, 1, 2, 3].map((k) => ids[Math.round((k * (ids.length - 1)) / 3)]);
+      const fora = state.foraArq.has(arq);
+      return h('div', { class: `rev-video${fora ? ' fora' : ''}` },
+        h('div', { class: 'tiras' }, ...amostra.map((id) => mini(id, { props: { onclick: () => {} } }))),
+        h('button', {
+          class: `btn small${fora ? '' : ' perigo'}`,
+          title: fora ? 'Manter este vídeo' : 'Tira este vídeo do vídeo inteiro e nunca mais usa (outro carro, outra geração, outra versão)',
+          onclick: () => {
+            if (fora) state.foraArq.delete(arq); else state.foraArq.set(arq, jogo);
+            marcarSujo(); renderRevisar();
+          },
+        }, fora ? '↩ Manter' : '✕ Não é este carro'));
+    }))));
+}
+
+async function aplicarForaArq(p) {
+  // bloqueia para sempre (biblioteca e busca) e tira do projeto; tópico que ficar sem imagem pega outra do mesmo carro
+  for (const [arq, jogo] of state.foraArq) {
+    try {
+      await api('/api/biblioteca', { method: 'POST', body: JSON.stringify({ acao: 'bloquear', arquivo: arq, jogo: nomeJogo(jogo) }) });
+    } catch (e) { toast(`Não consegui bloquear ${arq} para os próximos vídeos: ${e.message}`, 'warn', 7000); }
+  }
+  const fora = new Set(Object.keys(p.banco).filter((id) => state.foraArq.has(p.banco[id].arquivo)));
+  const banco = Object.fromEntries(Object.entries(p.banco).filter(([id]) => !fora.has(id)));
+  const cenas = p.cenas.map((c) => {
+    if (!c.midias) return c;
+    let midias = c.midias.filter((id) => !fora.has(id));
+    if (!midias.length && c.midias.length) {
+      const mesmo = Object.keys(banco).filter((id) => banco[id].jogo === c.jogo);
+      midias = mesmo.slice(0, 3);
+      if (!midias.length) midias = Object.keys(banco).filter((id) => banco[id].tipo === 'v').slice(0, 1);
+    }
+    return { ...c, midias };
+  });
+  return { ...p, banco, cenas };
 }
 
 /* legenda do post (vem do roteiro; dá para editar, copiar ou pedir outra à IA) */
@@ -2139,7 +2224,7 @@ function mini(mid, extra = {}) {
   const p = state.projeto, m = p.banco[mid], sp = p.sprite;
   const k = m?.sprite ?? 0;
   const col = k % sp.colunas, lin = Math.floor(k / sp.colunas);
-  const linhas = Math.ceil(Object.keys(p.banco).length / sp.colunas);
+  const linhas = sp.linhas || Math.ceil(Object.keys(p.banco).length / sp.colunas);
   return h('button', {
     class: `mini ${extra.class || ''}`, title: `${nomeJogo(m?.jogo)} · ${m?.tipo === 'v' ? 'trecho de trailer' : 'imagem'}`,
     style: {
@@ -2359,11 +2444,14 @@ $('#btnAplicar').addEventListener('click', async () => {
   const btn = $('#btnAplicar');
   btn.classList.add('busy');
   try {
-    const p = { ...state.projeto };
-    const rapido = soLegenda();
+    let p = { ...state.projeto };
+    const tirar = state.foraArq?.size > 0;
+    if (tirar) p = await aplicarForaArq(p);
+    const rapido = !tirar && soLegenda();
     const r = await api('/api/job', { method: 'POST', body: JSON.stringify({ acao: 'projeto', tag: state.tag, projeto: p, fase: rapido ? 'legenda' : 'render' }) });
     if (r.fase === 'legenda') toast('Ajuste rápido: só a legenda vai ser refeita (cerca de 2 minutos).');
     state.sujo = false;
+    if (tirar) { state.projeto = p; state.foraArq = new Map(); }
     btn.disabled = true;
     $('#aguarde').hidden = false;
     $('#aguarde').classList.remove('erro');
