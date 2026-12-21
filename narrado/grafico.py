@@ -387,7 +387,7 @@ _CARRO_VAL = re.compile(
     r"|(?P<seg>\d+(?:,\d+)?)\s*segundos"
     r"|(?P<pct>\d+(?:,\d+)?)\s*(?:%|por\s+cento)"
     r"|(?P<pol>\d+(?:,\d+)?)\s*polegadas)", re.I)
-_LANCA = re.compile(r"lança|custava|partia|pedia|saía|chegou|estreou|pré-venda|custando|cobrava|era vendid", re.I)
+_LANCA = re.compile(r"lança|custava|partia|pedia|saía|chegou|estreou|pré-venda|custando|cobrava|era vendid|pagou|pagava|zero quil", re.I)
 _PERDA = re.compile(r"perd|evapor|desvaloriz|queda|deix\w+ para trás", re.I)
 
 

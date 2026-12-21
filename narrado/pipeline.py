@@ -305,6 +305,10 @@ def _gh_baixar(padrao, destino):
     return r.returncode == 0
 
 
+BIB_BLOQUEIO = set((ler(os.path.join(os.path.dirname(os.path.abspath(__file__)), "biblioteca_bloqueio.json")) or {})
+                   .get("itens", []))
+
+
 def da_biblioteca(alvos):
     """Itens da biblioteca (mandados uma vez pela tela) dos jogos deste vídeo. Devolve entradas no formato
     dos links: {"jogo", "url"} para link e {"jogo", "arquivo"} para vídeo/imagem já pronto no RAW."""
@@ -323,8 +327,16 @@ def da_biblioteca(alvos):
         jogo = it.get("jogo") or ""
         if norm(jogo) in NOMES_TRILHA:
             continue  # música de fundo: é tratada em garantir_trilha
-        if not any(norm(jogo) == norm(a) or assets.mesmo_jogo(jogo, a, 0.4) or assets.mesmo_jogo(a, jogo, 0.4)
-                   for a in alvos if a):
+        if it.get("id") in BIB_BLOQUEIO or it.get("original") in BIB_BLOQUEIO:
+            continue  # vídeo ruim que já entrou na biblioteca (rali no lugar do carro de rua, outra carroceria)
+
+        def casa(a):
+            if norm(jogo) == norm(a):
+                return True
+            if assets.e_carro(a) or assets.e_carro(jogo):  # "Citroën C4 Cactus" não é "Citroën DS5"
+                return assets.carro_no_titulo(a, jogo)
+            return assets.mesmo_jogo(jogo, a, 0.4) or assets.mesmo_jogo(a, jogo, 0.4)
+        if not any(casa(a) for a in alvos if a):
             continue
         if it.get("tipo") == "link":
             saida.append({"jogo": jogo, "url": it["url"], "bib": it["id"]})

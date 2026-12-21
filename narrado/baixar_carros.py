@@ -95,6 +95,13 @@ def duracao_ffmpeg(ffmpeg_exe):
     return duracao
 
 
+def tamanho(ffmpeg_exe, path):
+    """Largura x altura do vídeo, lida da saída do ffmpeg."""
+    r = subprocess.run([ffmpeg_exe, "-hide_banner", "-i", str(path)], capture_output=True, text=True)
+    m = re.search(r"Video:.*?, (\d{2,5})x(\d{2,5})", r.stderr)
+    return (int(m[1]), int(m[2])) if m else (0, 0)
+
+
 def ler_roteiro(rid):
     local = os.path.join(AQUI, "roteiros", f"{rid}.json")
     if os.path.exists(local):
@@ -260,7 +267,16 @@ def main():
     senha = senha_app()
     itens = api_bib(senha).get("itens", [])
     ja = {(norm(x.get("jogo")), x.get("original")) for x in itens}
+    try:
+        bloq = set(json.loads(urllib.request.urlopen(f"{RAW}/biblioteca_bloqueio.json", timeout=30).read()).get("itens", []))
+    except Exception:
+        bloq = set()
     hd = [x for x in itens if str(x.get("original", "")).endswith(".mp4") and "_c" in str(x.get("original"))]
+    for x in hd:  # bloqueado (rali no lugar do carro, outra carroceria): não conta como HD e não baixa de novo
+        if x.get("original") in bloq or x.get("id") in bloq:
+            vid = os.path.splitext(str(x.get("original")))[0].rsplit("_", 1)[-1]
+            assets.TENTADOS_DM.setdefault(assets.slug(x.get("jogo") or ""), set()).add(vid)
+    hd = [x for x in hd if x.get("original") not in bloq and x.get("id") not in bloq]
     n_hd = {}
     for x in hd:
         n_hd[norm(x.get("jogo"))] = n_hd.get(norm(x.get("jogo")), 0) + 1
@@ -299,6 +315,11 @@ def main():
             total += sum(assets.duracao(c["arquivo"]) for c in extra)
         for x in glob.glob(os.path.join(pasta, "*.tmp*")):
             os.remove(x)
+        for arq in glob.glob(os.path.join(pasta, "*.mp4")):
+            w, h = tamanho(ffmpeg_exe, arq)
+            if not w or w < h or h < 700:  # vertical ou abaixo de 720p não é "HD": não vai para a biblioteca
+                print(f"  fora (não é HD horizontal: {w}x{h}): {os.path.basename(arq)}", flush=True)
+                os.remove(arq)
         arquivos = sorted(glob.glob(os.path.join(pasta, "*.mp4")))
         n_env = enviar(senha, nome, arquivos, ja) if arquivos else 0
         resumo.append((nome, len(arquivos), total, n_env))

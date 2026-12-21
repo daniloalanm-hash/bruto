@@ -433,6 +433,14 @@ MARCAS_CARRO = {"volkswagen", "vw", "chevrolet", "gm", "fiat", "toyota", "hyunda
                 "benz", "audi", "volvo", "porsche", "ram", "land", "rover", "jaguar", "suzuki", "subaru", "mazda"}
 
 
+def e_carro(nome):
+    """O nome é de carro (começa por uma marca de carro)?"""
+    import unicodedata
+    t = unicodedata.normalize("NFD", str(nome).lower())
+    t = re.findall(r"[a-z0-9]+", "".join(c for c in t if not unicodedata.combining(c)))
+    return bool(t) and t[0] in MARCAS_CARRO
+
+
 def carro_no_titulo(nome, titulo):
     """O vídeo é DESTE modelo? Todas as palavras do modelo (fora a marca) como palavra inteira no título —
     "Volkswagen Gol" não aceita Transporter/Multivan; "Corolla" sozinho não aceita "Corolla Cross"."""
@@ -443,6 +451,7 @@ def carro_no_titulo(nome, titulo):
         return re.findall(r"[a-z0-9]+", t)
     pedido, achado = toks(nome), toks(titulo)
     modelo = [w for w in pedido if w not in MARCAS_CARRO] or pedido
+    aceitas = set(pedido)
     if not all(w in achado for w in modelo):
         # mesmo carro com outro nome no título ("BMW 118i" = "BMW 1 Series 2012"; "CLA 200" = "CLA 2014")
         alts = MODELO_EQUIV.get(tuple(modelo), [])
@@ -451,11 +460,16 @@ def carro_no_titulo(nome, titulo):
             return False
         if any(w in achado and w not in alt for w in CARROCERIA_OUTRA):
             return False  # "1 Series M Coupe", "CLA Shooting Brake": outra carroceria
+        aceitas |= set(alt)
     marcas = [w for w in pedido if w in MARCAS_CARRO]
     if marcas and not any(m in achado for m in marcas + (["vw"] if "volkswagen" in marcas else [])):
         return False  # sempre exige a marca: "Territory" sozinho trouxe trailer de filme e queimada na Austrália
     # palavra a mais logo depois do modelo que muda o carro (Corolla Cross, Onix Plus? aceita; Cross não)
     if "cross" in achado and "cross" not in pedido:
+        return False
+    # outra carroceria ou a versão de rali/pista: "BMW 1 Series Cabrio" não é o 118i hatch, "Lancer Evolution"/WRC
+    # e onboard de subida de montanha não são o Lancer GT de rua
+    if any(w in achado and w not in aceitas for w in OUTRO_CARRO):
         return False
     return True
 
@@ -466,6 +480,9 @@ MODELO_EQUIV = {
     ("cla", "200"): [["cla"]],
     ("308", "cc"): [["308", "cabriolet"], ["308", "cabrio"]],
 }
+OUTRO_CARRO = ("cabrio", "cabriolet", "convertible", "conversivel", "roadster", "coupe", "cupe", "shooting", "sportback",
+               "evolution", "evo", "wrc", "rally", "rallye", "ralli", "hillclimb", "onboard", "racing", "race", "pikes",
+               "trackday", "kart")
 CARROCERIA_OUTRA = ("coupe", "convertible", "cabrio", "cabriolet", "shooting", "brake", "m135i", "m140i", "45", "amg")
 
 

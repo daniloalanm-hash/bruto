@@ -304,6 +304,9 @@ def _alinha_trecho(S, C, esperado):
         cc = []
         for t in C:
             alvo = max(janela, key=lambda v: sim(t, v)) if janela else t
+            if t.isdigit() and len(t) >= 4 and t[:-3] in janela:
+                cc.append(t[:-3])  # "R$ 157.000" dito, "157 mil" no roteiro
+                continue
             cc.append(alvo if (len(t) >= 3 or re.search(r"\d[a-z]", t)) and sim(t, alvo) >= 0.75 else t)
         sm = SequenceMatcher(None, janela, cc, autojunk=False)
         r = sm.ratio()
@@ -319,7 +322,7 @@ def _alinha_trecho(S, C, esperado):
             r -= 0.006 * (-40 - d)
         elif d > 8:
             r -= 0.006 * (d - 8)
-        if r > melhor[1] + 1e-9:
+        if r > melhor[1] + 1e-9 or (abs(r - melhor[1]) <= 1e-9 and abs(d) < abs(melhor[0] - esperado)):
             melhor = (p, r, sm.get_opcodes(), cc)
         if -8 <= d <= 8 and r > frente[1] + 1e-9:
             frente = (p, r, sm.get_opcodes(), cc)
@@ -327,6 +330,10 @@ def _alinha_trecho(S, C, esperado):
     # melhor com a de trás, virava "regravação" dela e tudo o que foi dito entre as duas sumia do vídeo.
     # Voltar no roteiro só quando a de trás é claramente melhor que seguir em frente.
     if n >= 4 and melhor[0] - esperado < -8 and frente[1] >= 0.5 and frente[1] >= melhor[1] - 0.12:
+        return frente
+    # trecho curto ("para trás.", "Mesmo à frente."): voltar dezenas de palavras por uma nota quase igual
+    # fazia a tomada virar "regravação" de uma frase antiga e apagava tudo o que veio entre as duas
+    if n < 4 and melhor[0] - esperado < -8 and frente[1] >= 0.4 and frente[1] >= melhor[1] - 0.05:
         return frente
     return melhor
 
@@ -529,6 +536,9 @@ def editar(palavras, cenas, nomes=()):
         Variações reais da fala ("missões" x "missão", "tempo" x "tamanho") ficam como foram ditas."""
         a, b = norm(w["w"]), S[x][0]
         s = sim(a, b)
+        if a.isdigit() and b.isdigit() and len(a) > len(b) and a.startswith(b):
+            w["rot"] = False  # falou "R$ 85.990" onde o roteiro tem "85 mil": a legenda segue a fala
+            return
         w["rot"] = s == 1.0 or nome_proprio(x) or (troca and s >= 0.55) or erro_de_ouvido(a, b, w["w"])
 
     # 1) alinha cada trecho ao roteiro e mapeia palavra -> posição no roteiro
@@ -603,6 +613,13 @@ def editar(palavras, cenas, nomes=()):
                         for w, x in zip(fal, rot):  # só para saber a posição; a legenda segue o que foi dito
                             w["idx"] = x
         _tirar_desgarradas(ws, S)
+        # palavra de ligação que caiu numa frase de trás ("Mesmo à frente": "à" virou o "a" de "é a perua", 5
+        # posições antes de "frente"): ficando, contava como regravação e apagava "a perua do S60" da tomada certa
+        marc = [w for w in ws if w["idx"] is not None]
+        for k2, w in enumerate(marc[:-1]):
+            if norm(w["w"]) in PALAVRAS_LIGACAO and len(norm(w["w"])) <= 2 and marc[k2 + 1]["idx"] - w["idx"] > 2 \
+                    and (k2 == 0 or w["idx"] - marc[k2 - 1]["idx"] > 2):
+                w["idx"] = None
         mapeados = [w["idx"] for w in ws if w["idx"] is not None]
         if mapeados and not (max(mapeados) < esperado and re.search(r"(\.\.\.|…|[-‐])$", ws[-1]["w"])):
             # tentativa largada voltando no roteiro ("Bem, na tabela FIPE de 2020, mano…") não muda onde a fala está
@@ -802,9 +819,78 @@ def editar(palavras, cenas, nomes=()):
                 if o["idx"] is not None:
                     ditos_ate_aqui.add(o["idx"])
 
+    # 3f) frase dita com outras palavras ("ela custava cerca de R$ 157.000" no lugar de "Ela custava 157 mil e 950
+    #     reais"): a tomada não alinhou, mas fica sozinha entre duas partes mantidas, exatamente onde o roteiro tem
+    #     um vão que ninguém disse, e traz pelo menos duas palavras dele (ou o número). Sem ela, a frase some.
+    ditos_ate_aqui = {w["idx"] for w in palavras if w["manter"] and w["idx"] is not None}
+
+    def casa(t, x):
+        s0 = S[x][0]
+        if t.isdigit() and s0.isdigit():
+            return t == s0 or (len(t) >= 4 and t[:-3] == s0)
+        return sim(t, s0) >= 0.75 and (len(t) >= 2 or t == s0)
+
+    for c, ws in sorted(por_trecho.items(), key=lambda kv: kv[1][0]["s"]):
+        if len(ws) > 12 or any(w["manter"] for w in ws) or re.search(r"(\.\.\.|…|[-‐])$", ws[-1]["w"]):
+            continue
+        antes = [w for w in palavras if w["manter"] and w["idx"] is not None and w["e"] <= ws[0]["s"] + 0.05]
+        depois = [w for w in palavras if w["manter"] and w["idx"] is not None and w["s"] >= ws[-1]["e"] - 0.05]
+        if not antes or not depois:
+            continue
+        a_idx = max(w["idx"] for w in antes[-6:])
+        d_idx = min(w["idx"] for w in depois[:6])
+        lacuna = list(range(a_idx + 1, d_idx))
+        if not lacuna or len(lacuna) > 14 or any(x in ditos_ate_aqui for x in lacuna):
+            continue
+        if not (0.5 * len(lacuna) <= len(ws) <= 2 * len(lacuna) + 1):
+            continue
+        pares, usados = [], set()
+        for w in ws:
+            t = norm(w["w"])
+            x = next((x for x in lacuna if x not in usados and casa(t, x)), None)
+            if x is not None:
+                pares.append((w, x))
+                usados.add(x)
+        fortes = [w for w, x in pares if len(norm(w["w"])) >= 3 or norm(w["w"]).isdigit()]
+        if len(pares) < 2 or not fortes:
+            continue
+        for w in ws:
+            w["manter"] = True
+            w["idx"] = None
+        for w, x in pares:
+            w["idx"] = x
+            ditos_ate_aqui.add(x)
+        print(f"fala: frase dita com outras palavras mantida: \"{' '.join(w['w'] for w in ws)}\"", flush=True)
+
     # 3e) hesitação na tomada mantida ("só… cooolocar": palavra arrastada/esticada por cima de uma pausa):
     #     se uma tomada anterior disse a MESMA frase inteira sem hesitar, usa a frase daquela tomada.
     trocar_hesitacoes(palavras, S, validos)
+
+    # 3g) palavra do roteiro ouvida como outra coisa no meio de uma tomada mantida ("Faróis, bicho e não!
+    #     direcionais" no lugar de "faróis bi-xênon direcionais"): o vão de UMA palavra entre duas mapeadas leva a
+    #     legenda do roteiro; as sobras ouvidas juntam nela
+    ditos = {w["idx"] for w in palavras if w["manter"] and w["idx"] is not None}
+    for ws in [sorted((w for w in palavras if w["manter"]), key=lambda w: w["s"])]:
+        k = 0
+        while k < len(ws):
+            if not (ws[k]["manter"] and ws[k]["idx"] is None):
+                k += 1
+                continue
+            j = k
+            while j < len(ws) and ws[j]["manter"] and ws[j]["idx"] is None:
+                j += 1
+            a = ws[k - 1] if k > 0 else None
+            b = ws[j] if j < len(ws) else None
+            if a and b and b["s"] - a["e"] > 4:  # longe demais: não é a mesma frase
+                a = None
+            if a and b and a["idx"] is not None and b["idx"] is not None and b["idx"] - a["idx"] == 2 \
+                    and a["idx"] + 1 not in ditos and j - k <= 3:
+                x = a["idx"] + 1
+                ws[k].update({"idx": x, "rot": True})
+                for o in ws[k + 1:j]:
+                    o.update({"idx": x, "junta": True})
+                ditos.add(x)
+            k = j
 
     # 4) cena de cada palavra + texto da legenda com a grafia do roteiro
     ultima_cena = 0
@@ -826,6 +912,11 @@ def editar(palavras, cenas, nomes=()):
             prox = next((o for o in mantidas[k + 1:] if o["idx"] is not None), None)
             w["cena"] = S[prox["idx"]][1] if prox and prox["c"] == w["c"] else ultima_cena
         ultima_cena = w["cena"]
+    # "R" solto antes do valor falado ("R 85.990"): a legenda mostra "R$"
+    for k in range(len(mantidas) - 1):
+        if mantidas[k]["legenda"] in ("R", "R$") and re.match(r"\$?\d", mantidas[k + 1]["legenda"] or ""):
+            mantidas[k]["legenda"] = "R$"
+            mantidas[k + 1]["legenda"] = mantidas[k + 1]["legenda"].lstrip("$")
     # garante ordem de cenas não decrescente (uma palavra solta não volta para a cena anterior)
     for k in range(1, len(mantidas)):
         if mantidas[k]["cena"] < mantidas[k - 1]["cena"]:

@@ -225,3 +225,17 @@ navegador dele — para testar roteiro gerado pela ferramenta, ele cola o texto 
 - Frase curta do roteiro dita só uma vez e mal ouvida ("Preço." ouvido "Por isso.") fica no áudio com a legenda do roteiro.
 - Fim de tomada não atravessa o ponto final do roteiro ("9,8 km | por litro" não vira "Para").
 - Conferência: listar o que ficou faltando do roteiro (`faltando`) e cada emenda entre tomadas antes de entregar.
+
+
+## Revisão do vídeo "9 carros de luxo para CLT" (20/12/2026)
+
+- Voz: frase dita com outras palavras ("ela custava cerca de R$ 157.000") entre duas partes mantidas e num vão do
+  roteiro que ninguém disse fica (fala.py 3f). Número falado "157.000" casa com "157 mil" no alinhamento.
+  Trecho curto ("para trás.", "Mesmo à frente") não volta dezenas de palavras por nota quase igual; palavra de
+  ligação desgarrada não vira regravação. Palavra ouvida errada num vão de uma palavra ("bicho e não" = bi-xênon)
+  leva a legenda do roteiro (3g). Legenda de preço mostra o valor falado com "R$".
+- Biblioteca: carro só casa com o mesmo modelo (C4 Cactus entrava no DS5). Vídeo ruim que já entrou vai para
+  narrado/biblioteca_bloqueio.json (pipeline ignora; atalho do Mac não conta como HD e não baixa de novo).
+- Títulos recusados quando o pedido não cita: rali/WRC/Evolution/onboard/hillclimb/race e outra carroceria
+  (cabrio/conversível/coupé/sportback/shooting). Atalho do Mac recusa vídeo vertical ou abaixo de 720p.
+- Cartão de preço: "pagou" conta como preço de lançamento (não vira "na FIPE hoje").
