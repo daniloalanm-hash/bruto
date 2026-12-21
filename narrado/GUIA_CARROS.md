@@ -242,3 +242,21 @@ navegador dele — para testar roteiro gerado pela ferramenta, ele cola o texto 
 - Velocidade (20/12): vídeo da biblioteca já em H.264 ≤1080p é copiado, não reconvertido; a análise de trechos de
   cada vídeo fica guardada ao lado dele (`<vídeo>.analise.json`, invalida quando assets.py muda) e é reaproveitada
   pelo cache do servidor; a transcrição da voz começa no início da preparação, em paralelo com as imagens.
+
+## 21/12 — carro errado na tela (Ralliart/Evolution/Lancer antigo, Sportage nova, V60 no lugar do S60)
+- **Conferência visual do modelo** (`assets.conferir_modelo`, roda no fim do `banco_corrido`): CLIP de carros
+  (open_clip ViT-B-16 `laion2b_s34b_b88k`) classifica cada quadro de exterior entre o carro certo
+  ("<ano da ficha> <modelo> <carroceria>") e o que aparece no lugar dele: geração anterior/seguinte, outra
+  carroceria, `CONFUNDE` (versões de rali/irmãos) e irmãos da mesma marca no vídeo. Trecho com a maioria dos quadros
+  "errados" (≥ `MODELO_LIMITE`) sai; vídeo com ≥60% dos trechos errados sai inteiro. Calibrar com a fase
+  `teste_visao` (publica `modelo_debug.jpg/.json` na release do vídeo).
+  (1ª tentativa, comparação imagem x fotos do Commons, não separa gerações vizinhas: tirava a V60 certa inteira.)
+- **Título**: salão do automóvel no último ano da faixa = estreia da geração seguinte (`SALAO`); "ralliart" em `OUTRO_CARRO`.
+- **Revisar vídeos por carro** (tela de ajustes): "✕ Não é este carro" tira o vídeo no "Aplicar ajustes" e grava em
+  `bloqueio.json` (release `narrado-biblioteca`) — o servidor e o atalho do Mac nunca mais usam/baixam.
+- **Logo de site**: em vez do `delogo` (mancha listrada), zoom de até 30% que deixa a logo fora (`render._sem_logo`);
+  "logo" maior que 26%×30% da tela é falso positivo e é ignorada.
+- **Regravar só o que mudou**: roteiro com `"voz_base": "<tag>"` e `"regravar": true` nas cenas alteradas → a tela
+  mostra só essas frases; o servidor (`costurar_voz`) tira da gravação anterior os tópicos que saíram do roteiro e
+  encaixa cada frase nova logo depois da versão antiga dela. A voz costurada fica na release (`voz_costurada.flac`).
+- **Cache da análise**: `ANALISE_VERSAO` fixa em `assets.py` — troque o valor só quando mudar a análise de trechos.
