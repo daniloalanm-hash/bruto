@@ -305,8 +305,19 @@ def _gh_baixar(padrao, destino):
     return r.returncode == 0
 
 
-BIB_BLOQUEIO = set((ler(os.path.join(os.path.dirname(os.path.abspath(__file__)), "biblioteca_bloqueio.json")) or {})
-                   .get("itens", []))
+_BLOQ_ARQ = ler(os.path.join(os.path.dirname(os.path.abspath(__file__)), "biblioteca_bloqueio.json")) or {}
+BIB_BLOQUEIO = set(_BLOQ_ARQ.get("itens", []))
+# trecho ruim dentro de vídeo bom (DS3/DS4 no começo do vídeo do DS5): id da biblioteca -> [[início, fim] em s]
+BIB_TRECHOS = {k: [tuple(x) for x in v] for k, v in (_BLOQ_ARQ.get("trechos") or {}).items()}
+
+
+def tirar_trechos_bloqueados(banco):
+    fora = [k for k, m in banco.items() if m.get("tipo") == "v" and any(
+        a <= float(m.get("t") or 0) <= b for a, b in BIB_TRECHOS.get(
+            (re.match(r"lib_([a-z0-9]+)\.", m.get("arquivo", "")) or [None, ""])[1], []))]
+    for k in fora:
+        print(f"trecho bloqueado (outro carro): {banco[k]['arquivo']} t={banco[k]['t']}", flush=True)
+        del banco[k]
 
 
 def carregar_bloqueio():
@@ -693,6 +704,7 @@ def preparar(pasta, st):
                 print(f"{j['nome']}: {tem:.0f}s → {assets.segundos_de_video(banco, j['chave']):.0f}s de vídeo", flush=True)
     else:
         banco = _banco_cortes(jogos, cenas, nomes, job, pasta, st, prog)
+    tirar_trechos_bloqueados(banco)
     if so_banco:
         return banco
     banco.update(assets.baixar_imagens_materia(job.get("imagens_materia"), RAW))

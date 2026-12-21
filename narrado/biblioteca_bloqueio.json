@@ -1,7 +1,27 @@
 {
  "_leia": "Vídeos da biblioteca que o pipeline ignora (id ou nome original). O atalho do Mac não os conta como HD e não baixa de novo.",
  "itens": [
-  "mitsubishilancer_c0_xqyr2r.mp4", "mitsubishilancer_c10_xgu4jn.mp4", "mitsubishilancer_c11_x3efa7y.mp4",
-  "mitsubishilancer_c1_xa85cdi.mp4", "bmw118i_c0_x6nt9td.mp4"
- ]
+  "mitsubishilancer_c0_xqyr2r.mp4",
+  "mitsubishilancer_c10_xgu4jn.mp4",
+  "mitsubishilancer_c11_x3efa7y.mp4",
+  "mitsubishilancer_c1_xa85cdi.mp4",
+  "bmw118i_c0_x6nt9td.mp4",
+  "4qir9tr8",
+  "ogq5bvg3",
+  "d3h56ukx"
+ ],
+ "trechos": {
+  "cfchj1f3": [
+   [
+    20,
+    31
+   ]
+  ]
+ },
+ "motivos": {
+  "4qir9tr8": "V60 no lugar do S60",
+  "ogq5bvg3": "V60 no lugar do S60",
+  "d3h56ukx": "Sportage geração nova (2016+)",
+  "cfchj1f3 20-31s": "DS3 e DS4 no vídeo do DS5"
+ }
 }

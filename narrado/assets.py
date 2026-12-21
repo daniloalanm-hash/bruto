@@ -2376,6 +2376,9 @@ CARROCERIA_DO_MODELO = {  # a ficha pode trazer "carroceria"; sem ela, estes (se
     "mercedes benz cla 200": "Sedan", "mitsubishi lancer": "Sedan",
 }
 MODELO_LIMITE = 0.80    # teste reprova o quadro quando o "errado" leva isso da probabilidade
+SUSPEITO_MIN = 0.5      # vídeo com metade dos quadros reprovados vai marcado como suspeito na tela de revisão
+# Calibração (teste_visao, 21/12): o CLIP sem treino NÃO separa sozinho gerações vizinhas nem S60 x V60 com
+# segurança (tirava o Fusion certo inteiro). Por isso ele só MARCA o vídeo suspeito; quem tira é o Danilo na tela.
 
 
 def _testes_do_carro(nome, carroceria, irmaos):
@@ -2389,8 +2392,8 @@ def _testes_do_carro(nome, carroceria, irmaos):
     cb = f" {carroceria}" if carroceria else ""
     f = lambda x: f"a photo of a {x}."
     testes = []
-    ger = [f(f"{m} {mod}{cb}")] + ([f(f"{a - 7} {mod}")] if a - 7 >= 1985 else []) + \
-          ([f(f"{b + 5} {mod}")] if b + 5 <= 2027 else [])
+    ger = [f(f"{m} {mod}{cb}")] + ([f(f"{a - 7} {mod}{cb}")] if a - 7 >= 1985 else []) + \
+          ([f(f"{b + 5} {mod}{cb}")] if b + 5 <= 2027 else [])
     testes.append(("geração", ger, 0))
     outros = CONFUNDE.get(chave, []) + list(irmaos)
     if outros:
@@ -2399,11 +2402,10 @@ def _testes_do_carro(nome, carroceria, irmaos):
 
 
 def conferir_modelo(banco, nomes_por_chave, pasta_refs=None, debug_dir=None):
-    """Tira do banco os trechos que mostram outro carro (outra geração, versão de rali, o irmão de outra
-    carroceria). Cada quadro de exterior passa por testes curtos (CLIP de carros, sem treino): "geração certa x
-    anterior x seguinte" e "este modelo x o que confunde". Quadro reprovado com folga (MODELO_LIMITE) conta contra;
-    trecho com a maioria reprovada sai; vídeo com 60% dos trechos fora sai inteiro (o interior dele também).
-    É a primeira peneira: a tela "Revisar vídeos por carro" é a palavra final."""
+    """Marca no banco ("suspeita") os vídeos que parecem outro carro (outra geração, versão de rali, o irmão de
+    outra carroceria). Cada quadro de exterior passa por testes curtos (CLIP de carros, sem treino): "geração certa
+    x anterior x seguinte" e "este modelo x o que confunde". Não tira nada (ver calibração em SUSPEITO_MIN): a tela
+    "Revisar vídeos por carro" mostra os suspeitos primeiro e o Danilo decide (o que ele tira fica bloqueado)."""
     clip = _carregar_clip_carros()
     if not clip:
         print("ALERTA: sem o CLIP de carros, a conferência visual do modelo não rodou", flush=True)
@@ -2440,32 +2442,26 @@ def conferir_modelo(banco, nomes_por_chave, pasta_refs=None, debug_dir=None):
                 if 1 - p_certa >= MODELO_LIMITE:
                     j = max((x for x in range(len(pr)) if x != certa), key=lambda x: pr[x])
                     reprova[i].append(frases[j][13:-1])
-        por_trecho = {}
+        por_arq = {}
         for (k, arq, _), rp, dt in zip(validos, reprova, detalhe):
-            por_trecho.setdefault(k, []).append((rp, dt, arq))
-        fora, por_arquivo = set(), {}
-        for k, notas in por_trecho.items():
-            ruins = [n for n in notas if n[0]]
-            ruim = len(ruins) * 2 > len(notas) if len(notas) >= 2 else bool(ruins)
-            por_arquivo.setdefault(banco[k]["arquivo"], []).append(ruim)
-            if ruim:
-                fora.add(k)
+            fonte = banco[k]["arquivo"]
+            por_arq.setdefault(fonte, []).append(rp)
             if debug_dir:
-                quem = ruins[0][0][0] if ruins else ""
-                n0 = notas[len(notas) // 2]
-                _LINHAS_DEBUG.append((nome, k, n0[2], ruim, f"{len(ruins)}/{len(notas)} " + " ".join(n0[1]), quem))
-        for arq, vs in por_arquivo.items():
-            if len(vs) >= 3 and sum(vs) / len(vs) >= 0.6:
-                antes = len(fora)
-                fora |= {k for k, m in trechos if m["arquivo"] == arq}
-                print(f"conferência visual {nome}: vídeo {arq} inteiro fora ({sum(vs)}/{len(vs)} trechos de outro "
-                      f"carro; +{len(fora) - antes} de interior)", flush=True)
-        for k in fora:
-            m = banco.pop(k, None)
-            if m:
-                print(f"trecho fora (outro carro no lugar do {nome}): {m['arquivo']} t={m['t']:.1f}", flush=True)
-        print(f"conferência visual {nome} ({carroceria or 'carroceria ?'}): {len(fora)} de {len(trechos)} trechos fora "
-              f"({len(julgar)} de exterior conferidos)", flush=True)
+                _LINHAS_DEBUG.append((nome, k, arq, bool(rp), " ".join(dt), rp[0] if rp else ""))
+        suspeitos = 0
+        for fonte, rps in por_arq.items():
+            ruins = [r[0] for r in rps if r]
+            frac = len(ruins) / len(rps)
+            if len(rps) >= 3 and frac >= SUSPEITO_MIN:
+                parece = max(set(ruins), key=ruins.count)
+                suspeitos += 1
+                for k, m in trechos:
+                    if m["arquivo"] == fonte:
+                        m["suspeita"] = {"p": round(frac, 2), "parece": parece}
+                print(f"conferência visual {nome}: {fonte} pode ser outro carro ({len(ruins)}/{len(rps)} quadros; "
+                      f"parece {parece}) — confira em \"Revisar vídeos por carro\"", flush=True)
+        print(f"conferência visual {nome} ({carroceria or 'carroceria ?'}): {suspeitos} de {len(por_arq)} vídeos "
+              f"suspeitos ({len(validos)} quadros de exterior)", flush=True)
     if debug_dir and _LINHAS_DEBUG:
         try:
             _folha_modelo(_LINHAS_DEBUG, debug_dir)

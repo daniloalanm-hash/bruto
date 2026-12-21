@@ -1978,14 +1978,18 @@ function renderRevisar() {
   $('#boxRevisar').hidden = !porJogo.size;
   const nFora = state.foraArq.size;
   $('#revResumo').textContent = nFora ? `· ${nFora} vídeo${nFora > 1 ? 's' : ''} para tirar` : '';
+  const suspeita = (ids) => ids.map((id) => p.banco[id].suspeita).find(Boolean);
   box.replaceChildren(...[...porJogo.entries()].map(([jogo, arqs]) => h('div', { class: 'rev-jogo' },
     h('b', {}, `${nomeJogo(jogo)} · ${arqs.size} vídeo${arqs.size > 1 ? 's' : ''}`),
-    ...[...arqs.entries()].map(([arq, ids]) => {
+    ...[...arqs.entries()].sort((a, b) => (suspeita(b[1])?.p || 0) - (suspeita(a[1])?.p || 0)).map(([arq, ids]) => {
       ids.sort((a, b) => (p.banco[a].t || 0) - (p.banco[b].t || 0));
       const amostra = ids.length <= 4 ? ids : [0, 1, 2, 3].map((k) => ids[Math.round((k * (ids.length - 1)) / 3)]);
       const fora = state.foraArq.has(arq);
+      const sus = suspeita(ids);
       return h('div', { class: `rev-video${fora ? ' fora' : ''}` },
         h('div', { class: 'tiras' }, ...amostra.map((id) => mini(id, { props: { onclick: () => {} } }))),
+        sus ? h('span', { class: 'rev-suspeito', title: 'Conferência automática: confira se é mesmo o carro certo' },
+          `⚠️ pode ser outro carro (parece ${sus.parece})`) : null,
         h('button', {
           class: `btn small${fora ? '' : ' perigo'}`,
           title: fora ? 'Manter este vídeo' : 'Tira este vídeo do vídeo inteiro e nunca mais usa (outro carro, outra geração, outra versão)',

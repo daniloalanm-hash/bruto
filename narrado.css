@@ -229,3 +229,4 @@ audio { width: 100%; }
 .btn.perigo { border-color: #e62117; color: #ff6b63; }
 
 .aviso-regravar { margin: 6px 0 10px; padding: 10px 12px; border-radius: 10px; background: rgba(255, 212, 0, .10); border: 1px solid rgba(255, 212, 0, .35); }
+.rev-suspeito { font-size: 12px; color: #ffcf33; }
