@@ -323,7 +323,7 @@ def main():
         arquivos = sorted(glob.glob(os.path.join(pasta, "*.mp4")))
         n_env = enviar(senha, nome, arquivos, ja) if arquivos else 0
         resumo.append((nome, len(arquivos), total, n_env))
-        if not n_env:  # nada novo: não tenta de novo nas próximas 24 h
+        if not arquivos:  # nada achado: não tenta de novo nas próximas 24 h
             import time as _t
             sem_hd[nome] = _t.time()
             with open(arq_tent, "w", encoding="utf-8") as f:

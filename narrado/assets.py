@@ -3,6 +3,7 @@
 Cada jogo vira um grupo de "mídias": screenshots (imagem com movimento de câmera) e trechos de
 trailer já filtrados (sem logos de abertura/encerramento, sem telas escuras ou cartelas de texto).
 """
+import time
 import json
 import os
 import re
@@ -495,7 +496,7 @@ def anos_da_ficha(texto):
     return (min(anos), max(anos)) if anos else None
 
 
-def geracao_ok(nome, titulo):
+def geracao_ok(nome, titulo, publicado=None):
     """Vídeo da geração certa? Com a geração definida na ficha, o título PRECISA ter um ano dentro da faixa:
     título sem ano trouxe o C4 Cactus 2014 (outra carroceria) e "2023 all-new" trouxe o Territory novo.
     Lançamento de geração nova no último ano da faixa também sai."""
@@ -503,6 +504,11 @@ def geracao_ok(nome, titulo):
     if not faixa:
         return True
     anos = [int(x) for x in re.findall(r"\b(19[5-9]\d|20[0-4]\d)\b", str(titulo))]
+    if not anos and publicado and faixa[0] <= publicado <= faixa[1] and \
+            not re.search(r"all[- ]new|new generation|next[- ]gen|nova gera[cç][aã]o", str(titulo), re.I):
+        # título sem ano ("BMW 118i Sport Line - Exterior Design", vídeo oficial de lançamento): vale o ano em
+        # que o vídeo foi publicado, se for dentro da geração
+        return True
     if not anos or not any(faixa[0] <= a <= faixa[1] for a in anos):
         return False
     if re.search(r"all[- ]new|new generation|next[- ]gen|nova gera[cç][aã]o|novo modelo|second generation|2nd gen",
@@ -547,7 +553,7 @@ def _dailymotion_carro(nome, chave, pasta, n=3, extra=False):
     for termo, peso in termos:
         try:
             d = json.loads(_get("https://api.dailymotion.com/videos?" + urllib.parse.urlencode(
-                {"search": termo, "fields": "id,title,duration,available_formats", "limit": 15, "sort": "relevance"})))
+                {"search": termo, "fields": "id,title,duration,available_formats,created_time", "limit": 15, "sort": "relevance"})))
         except Exception as e:
             print(f"aviso: busca no Dailymotion falhou ({termo}): {e}")
             continue
@@ -555,8 +561,9 @@ def _dailymotion_carro(nome, chave, pasta, n=3, extra=False):
             t, dur = v.get("title", ""), v.get("duration") or 0
             if v["id"] in vistos or not carro_no_titulo(nome, t) or RUIM_CARRO.search(t) or not 20 <= dur <= 900:
                 continue
-            if not geracao_ok(nome, t):
-                print(f"descartado (outra geração): {t[:70]}", flush=True)
+            pub = time.gmtime(v["created_time"]).tm_year if v.get("created_time") else None
+            if not geracao_ok(nome, t, pub):
+                print(f"descartado (outra geração): {t[:70]}" + (f" (publicado {pub})" if pub else ""), flush=True)
                 continue
             vistos.add(v["id"])
             DM_FMT[v["id"]] = ",".join(v.get("available_formats") or [])[-30:]
